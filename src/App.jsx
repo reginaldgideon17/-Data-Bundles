@@ -8,10 +8,13 @@ import TelecelPage from "./pages/telecel/TelecelPage.jsx";
 import AirtelTigoPage from "./pages/airtel-tigo/AirtelTigoPage.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import StatusPage from "./pages/StatusPage.jsx";
+import AdminPage from "./pages/admin/AdminPage.jsx";
 import { paths } from "./data/site.js";
 
 function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (currentPath === "/admin") return <AdminPage />;
+
   let page;
 
   if (currentPath === paths.home) page = <HomePage />;
