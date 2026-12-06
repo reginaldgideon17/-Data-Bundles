@@ -1,0 +1,12 @@
+.airtel-tigo-page .network-heading {
+  background: #eef3f6;
+}
+
+.airtel-tigo-page .bundle-card:hover {
+  border-color: #c4d9e8;
+}
+
+.airtel-tigo-page .network-symbol {
+  background: #dcebf7;
+  color: #315a82;
+}

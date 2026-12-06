@@ -1,0 +1,12 @@
+.mtn-page .network-heading {
+  background: #f4f3e8;
+}
+
+.mtn-page .bundle-card:hover {
+  border-color: #e8d974;
+}
+
+.mtn-page .network-symbol {
+  background: #ffda4a;
+  color: #273122;
+}

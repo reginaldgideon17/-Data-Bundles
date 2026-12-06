@@ -1,0 +1,12 @@
+.telecel-page .network-heading {
+  background: #f6efed;
+}
+
+.telecel-page .bundle-card:hover {
+  border-color: #e9c6c8;
+}
+
+.telecel-page .network-symbol {
+  background: #f6e1e2;
+  color: #a22d36;
+}
