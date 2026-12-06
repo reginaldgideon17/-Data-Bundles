@@ -46,6 +46,7 @@ function AdminPage() {
   const [orderFilter, setOrderFilter] = useState("All");
   const [orderSearch, setOrderSearch] = useState("");
   const [bundleSearch, setBundleSearch] = useState("");
+  const [bundleNetwork, setBundleNetwork] = useState("all");
   const [editingBundle, setEditingBundle] = useState(null);
   const [priceValue, setPriceValue] = useState("");
   const [notice, setNotice] = useState("");
@@ -68,10 +69,13 @@ function AdminPage() {
 
   const filteredBundles = useMemo(() => {
     const query = bundleSearch.trim().toLowerCase();
-    return bundles.filter((bundle) =>
-      !query || [bundle.network, bundle.size, bundle.note || ""].some((value) => value.toLowerCase().includes(query)),
-    );
-  }, [bundleSearch, bundles]);
+    return bundles.filter((bundle) => {
+      const matchesNetwork = bundleNetwork === "all" || bundle.networkKey === bundleNetwork;
+      const matchesQuery = !query || [bundle.network, bundle.size, bundle.note || ""]
+        .some((value) => value.toLowerCase().includes(query));
+      return matchesNetwork && matchesQuery;
+    });
+  }, [bundleNetwork, bundleSearch, bundles]);
 
   function updateOrderStatus(orderId, status) {
     setOrders((current) => current.map((order) => order.id === orderId ? { ...order, status } : order));
@@ -200,10 +204,12 @@ function AdminPage() {
             <BundlesSection
               bundles={filteredBundles}
               totalCount={bundles.length}
+              networkFilter={bundleNetwork}
               search={bundleSearch}
               editingBundle={editingBundle}
               priceValue={priceValue}
               onSearchChange={setBundleSearch}
+              onNetworkFilterChange={setBundleNetwork}
               onPriceChange={setPriceValue}
               onEditPrice={startPriceEdit}
               onSavePrice={savePrice}
@@ -335,10 +341,12 @@ function OrderTable({ orders, onUpdateStatus, compact = false }) {
 function BundlesSection({
   bundles,
   totalCount,
+  networkFilter,
   search,
   editingBundle,
   priceValue,
   onSearchChange,
+  onNetworkFilterChange,
   onPriceChange,
   onEditPrice,
   onSavePrice,
@@ -349,6 +357,25 @@ function BundlesSection({
     <section className="admin-panel admin-table-panel">
       <div className="admin-panel-heading">
         <div><h2>Bundle catalog</h2><p>{bundles.length} of {totalCount} sample bundles</p></div>
+      </div>
+      <div className="admin-bundle-categories" role="group" aria-label="Filter bundles by network">
+        <button
+          className={networkFilter === "all" ? "admin-network-filter active" : "admin-network-filter"}
+          aria-pressed={networkFilter === "all"}
+          onClick={() => onNetworkFilterChange("all")}
+        >
+          All networks <span>{totalCount}</span>
+        </button>
+        {networks.map((network) => (
+          <button
+            className={networkFilter === network.key ? "admin-network-filter active" : "admin-network-filter"}
+            key={network.key}
+            aria-pressed={networkFilter === network.key}
+            onClick={() => onNetworkFilterChange(network.key)}
+          >
+            {network.name} <span>{network.plans.length}</span>
+          </button>
+        ))}
       </div>
       <div className="admin-table-controls">
         <label className="admin-search">
