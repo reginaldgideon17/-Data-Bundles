@@ -1,10 +1,28 @@
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import CheckoutModal from "./CheckoutModal.jsx";
 import { BRAND_NAME, paths } from "../data/site.js";
 
+
+
+
+
+
+
 function BundleCatalog({ network, pageClass }) {
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [bundles, setBundles] = useState([])
+  const url = `http://localhost:4000/api/bundles`
+  useEffect(()=>{
+    fetch(`${url}`)
+    .then(res => res.json())
+    .then(data =>{
+      //keep only data bundles for this network
+      const filtered = data.bundles.filter(b=>b.network === network.name)
+      setBundles(filtered)
+    })
+    .catch(err=> console.error("Faied to load bundles:",err))
 
+  },[network.name])
   return (
     <main className={`page-main network-page ${pageClass}`}>
       <div className="page-heading network-heading">
@@ -16,26 +34,30 @@ function BundleCatalog({ network, pageClass }) {
       <section className="section-wrap catalog-section">
         <div className="catalog-heading">
           <div><span className="eyebrow">AVAILABLE BUNDLES</span><h2>Find your fit</h2></div>
-          <span className="catalog-count">{network.plans.length} plans <span>·</span> {network.label}</span>
+          <span className="catalog-count">{bundles.length} plans <span>·</span> {network.label}</span>
         </div>
         <div className="bundle-grid">
-          {network.plans.map(([size, price, note]) => {
-            const plan = { label: typeof size === "number" ? `${size} GB` : size, price };
-            return (
-              <article className="bundle-card" key={`${size}-${price}`}>
-                <div className="bundle-top">
-                  <span className={`network-symbol small ${network.color}`}>{network.name === "AirtelTigo" ? "AT" : network.name.slice(0, 1)}</span>
-                  {note && <span className="pill">{note}</span>}
-                </div>
-                <div className="bundle-size">{plan.label}</div>
-                <div className="bundle-caption">{network.label} bundle</div>
-                <div className="bundle-bottom">
-                  <strong>GH₵{price}</strong>
-                  <button className="button button-small" onClick={() => setSelectedPlan(plan)}>Choose <span aria-hidden="true">→</span></button>
-                </div>
-              </article>
-            );
-          })}
+{bundles.map((bundle) => {
+  const plan = { id: bundle.id, label: bundle.size_label, price: bundle.price };
+  return (
+    <article className="bundle-card" key={bundle.id}>
+      <div className="bundle-top">
+        <span className={`network-symbol small ${network.color}`}>
+          {network.name === "AirtelTigo" ? "AT" : network.name.slice(0, 1)}
+        </span>
+        {bundle.note && <span className="pill">{bundle.note}</span>}
+      </div>
+      <div className="bundle-size">{bundle.size_label}</div>
+      <div className="bundle-caption">{network.label} bundle</div>
+      <div className="bundle-bottom">
+        <strong>GH₵{bundle.price}</strong>
+        <button className="button button-small" onClick={() => setSelectedPlan(plan)}>
+          Choose <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </article>
+  );
+})}
         </div>
         <p className="catalog-note">Prices shown are from the live {BRAND_NAME} catalog and may change. Orders are typically delivered within 5–30 minutes after payment.</p>
       </section>
