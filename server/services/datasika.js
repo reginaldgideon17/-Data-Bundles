@@ -1,7 +1,8 @@
-const BASE_URL = process.env.DATASIKA_BASE_URL;
-const MOCK = process.env.DELIVERY_MODE !== "live";
-
-const authHeader = () => ({ Authorization: `Bearer ${process.env.DATASIKA_API_KEY}` });
+const API_KEY = (process.env.DATASIKA_API_KEY ?? "").trim();
+const BASE_URL = (process.env.DATASIKA_BASE_URL ?? "").trim();
+const isLive = (process.env.DELIVERY_MODE ?? "").trim() === "live";
+const MOCK = !isLive;
+const authHeader = () => ({ Authorization: `Bearer ${API_KEY}` });
 
 export async function buyBundle({ productId, recipient, idempotencyKey }) {
   if (MOCK) return { ok: true, orderId: `MOCK-${idempotencyKey}` };
@@ -21,8 +22,9 @@ export async function buyBundle({ productId, recipient, idempotencyKey }) {
   if ((res.status === 200 || res.status === 202) && body?.order_id) {
     return { ok: true, orderId: body.order_id };
   }
-
+    console.error("Data Sika buy failed:", res.status, JSON.stringify(body));
   return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
+  //return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
 }
 
 export async function getDeliveryStatus(orderId) {
