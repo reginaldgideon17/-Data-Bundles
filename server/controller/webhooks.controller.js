@@ -17,7 +17,7 @@ export async function paystackWebhook(req, res) {
   }
 
   res.sendStatus(200); // answer quickly, then do the work
-  console.log("webhook received:", req.body.toString("utf8").slice(0, 120));
+  
   try {
     const event = JSON.parse(req.body.toString("utf8"));
     if (event.event !== "charge.success") return;
