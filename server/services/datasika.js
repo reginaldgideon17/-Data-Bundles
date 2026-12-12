@@ -1,0 +1,40 @@
+const BASE_URL = process.env.DATASIKA_BASE_URL;
+const MOCK = process.env.DELIVERY_MODE !== "live";
+
+const authHeader = () => ({ Authorization: `Bearer ${process.env.DATASIKA_API_KEY}` });
+
+export async function buyBundle({ productId, recipient, idempotencyKey }) {
+  if (MOCK) return { ok: true, orderId: `MOCK-${idempotencyKey}` };
+
+  const res = await fetch(`${BASE_URL}/api-buy-data`, {
+    method: "POST",
+    headers: {
+      ...authHeader(),
+      "Idempotency-Key": idempotencyKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ product_id: productId, recipient }),
+  });
+
+  const body = await res.json().catch(() => null);
+
+  if ((res.status === 200 || res.status === 202) && body?.order_id) {
+    return { ok: true, orderId: body.order_id };
+  }
+
+  return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
+}
+
+export async function getDeliveryStatus(orderId) {
+  if (MOCK) return "delivered";
+
+  const res = await fetch(`${BASE_URL}/api-order-status?order_id=${encodeURIComponent(orderId)}`, {
+    headers: authHeader(),
+  });
+  const body = await res.json().catch(() => null);
+
+  if (!res.ok || !body?.status) {
+    throw new Error(`Data Sika status check failed (${res.status})`);
+  }
+  return String(body.status).toLowerCase();
+}

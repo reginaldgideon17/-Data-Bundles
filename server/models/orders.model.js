@@ -1,0 +1,82 @@
+import pool from "../config/db.js";
+
+export async function insertOrder({ reference, bundleId, network, bundleLabel, amount, phone, name, datasikaProductId }) {
+  const { rows } = await pool.query(
+    `INSERT INTO orders (reference, bundle_id, network, bundle_label, amount, phone, customer_name, datasika_product_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id, reference, status, created_at`,
+    [reference, bundleId, network, bundleLabel, amount, phone, name, datasikaProductId]
+  );
+  return rows[0];
+}
+
+export async function getOrderByReference(reference) {
+  const { rows } = await pool.query(
+`SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
+        datasika_product_id, datasika_order_id
+ FROM orders WHERE reference = $1`,
+    [reference]
+  );
+  if (!rows[0]) return null;
+  return { ...rows[0], amount: Number(rows[0].amount) };
+}
+
+export async function markPaid(id, paidAmount) {
+  const { rows } = await pool.query(
+    `UPDATE orders
+     SET status = 'paid', paid_at = now(), paid_amount = $2
+     WHERE id = $1 AND status = 'pending_payment'
+     RETURNING id, status`,
+    [id, paidAmount]
+  );
+  return rows[0] ?? null;
+}
+export async function markDelivering(id, datasikaOrderId) {
+  await pool.query(
+    `UPDATE orders SET status = 'delivering', datasika_order_id = $2, last_error = NULL
+     WHERE id = $1 AND status = 'paid'`,
+    [id, datasikaOrderId]
+  );
+}
+
+export async function markDelivered(id) {
+  await pool.query(
+    `UPDATE orders SET status = 'delivered', delivered_at = now(), last_error = NULL
+     WHERE id = $1 AND status IN ('paid', 'delivering')`,
+    [id]
+  );
+}
+
+export async function markFailed(id, reason) {
+  await pool.query(
+    `UPDATE orders SET status = 'failed', last_error = $2
+     WHERE id = $1 AND status IN ('paid', 'delivering')`,
+    [id, reason]
+  );
+}
+
+export async function recordError(id, message) {
+  await pool.query(`UPDATE orders SET last_error = $2 WHERE id = $1`, [id, message]);
+}
+export async function listOpenOrders() {
+  const { rows } = await pool.query(
+    `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
+            datasika_product_id, datasika_order_id
+     FROM orders
+     WHERE status IN ('paid', 'delivering')
+        OR (status = 'pending_payment'
+            AND created_at < now() - interval '2 minutes'
+            AND created_at > now() - interval '1 hour')
+     ORDER BY created_at
+     LIMIT 50`
+  );
+  return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
+}
+
+export async function abandonOldOrders() {
+  const { rowCount } = await pool.query(
+    `UPDATE orders SET status = 'abandoned'
+     WHERE status = 'pending_payment' AND created_at < now() - interval '24 hours'`
+  );
+  return rowCount;
+}

@@ -1,27 +1,68 @@
-import { useState } from "react";
-import { BRAND_NAME } from "../data/site.js";
+import { useState, useEffect } from "react";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 function StatusPage() {
-  const [message, setMessage] = useState("");
+  const ref = new URLSearchParams(window.location.search).get("ref");
+  const [order, setOrder] = useState(null);
+  const [message, setMessage] = useState("Checking your order…");
 
-  function submit(event) {
-    event.preventDefault();
-    setMessage(`Live order lookup is not connected in this demo. Connect the ${BRAND_NAME} order service to retrieve delivery updates.`);
-  }
+  useEffect(() => {
+    if (!ref) {
+      setMessage("Missing order reference.");
+      return;
+    }
+
+    let intervalId;
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch(`${API}/api/orders/${encodeURIComponent(ref)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          setMessage(data.message || "We couldn't find that order.");
+          clearInterval(intervalId);
+          return;
+        }
+
+        const s = data.order.status;
+        setOrder(data.order);
+
+        if (s === "pending_payment") setMessage("Waiting for payment…");
+        else if (s === "paid" || s === "delivering") setMessage("Payment received. Sending your data…");
+        else if (s === "delivered") setMessage("Delivered! Enjoy your data.");
+        else if (s === "failed") setMessage("Something went wrong. Contact support with your reference.");
+        else if (s === "abandoned") setMessage("This order was never paid and has expired.");
+
+        if (["delivered", "failed", "abandoned"].includes(s)) {
+          clearInterval(intervalId);
+        }
+      } catch {
+        setMessage("Network error. Retrying…");
+      }
+    }
+
+    fetchStatus();
+    intervalId = setInterval(fetchStatus, 5000);
+
+    return () => clearInterval(intervalId);
+  }, [ref]);
 
   return (
     <main className="page-main">
       <div className="page-heading">
         <span className="eyebrow">ORDER TRACKING</span>
         <h1>Where's my data?</h1>
-        <p>Enter the recipient number you used to place the order.</p>
+        {ref && <p>Reference: <strong>{ref}</strong></p>}
       </div>
       <section className="form-panel section-wrap narrow-wrap status-panel">
-        <form onSubmit={submit} className="form-stack">
-          <label>Recipient phone number<input type="tel" name="phone" placeholder="024 000 0000" required pattern="(\+233|0)[0-9 ]{9,12}" title="Enter a valid Ghanaian phone number." /></label>
-          <button className="button button-yellow full-width" type="submit">Check order status <span aria-hidden="true">→</span></button>
-        </form>
-        {message && <p className="form-notice" role="status">{message}</p>}
+        <p className="form-notice" role="status">{message}</p>
+        {order && (
+          <p>
+            {order.network} · {order.bundle} · GH₵{order.amount} · {order.phone}
+          </p>
+        )}
         <div className="privacy-note"><span aria-hidden="true">◈</span><p>Only order and delivery details are shown. Payment details remain private.</p></div>
       </section>
     </main>
