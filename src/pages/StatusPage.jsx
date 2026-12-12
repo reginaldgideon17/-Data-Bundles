@@ -3,15 +3,15 @@ import { useState, useEffect } from "react";
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 function StatusPage() {
-  const ref = new URLSearchParams(window.location.search).get("ref");
+  const params = new URLSearchParams(window.location.search);
+  const ref = params.get("ref") || params.get("reference") || params.get("trxref");
+
   const [order, setOrder] = useState(null);
   const [message, setMessage] = useState("Checking your order…");
+  const [typed, setTyped] = useState("");
 
   useEffect(() => {
-    if (!ref) {
-      setMessage("Missing order reference.");
-      return;
-    }
+    if (!ref) return;
 
     let intervalId;
 
@@ -49,12 +49,47 @@ function StatusPage() {
     return () => clearInterval(intervalId);
   }, [ref]);
 
+  // No reference in the address: let the visitor type one
+  if (!ref) {
+    return (
+      <main className="page-main">
+        <div className="page-heading">
+          <span className="eyebrow">ORDER TRACKING</span>
+          <h1>Where's my data?</h1>
+          <p>Enter your order reference (it starts with RD-).</p>
+        </div>
+        <section className="form-panel section-wrap narrow-wrap status-panel">
+          <form
+            className="form-stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              window.location.assign(`/order-status?ref=${encodeURIComponent(typed.trim())}`);
+            }}
+          >
+            <label>
+              Order reference
+              <input
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder="RD-XXXXXXXXXX"
+                required
+              />
+            </label>
+            <button className="button button-yellow full-width" type="submit">
+              Check order status <span aria-hidden="true">→</span>
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="page-main">
       <div className="page-heading">
         <span className="eyebrow">ORDER TRACKING</span>
         <h1>Where's my data?</h1>
-        {ref && <p>Reference: <strong>{ref}</strong></p>}
+        <p>Reference: <strong>{ref}</strong></p>
       </div>
       <section className="form-panel section-wrap narrow-wrap status-panel">
         <p className="form-notice" role="status">{message}</p>
