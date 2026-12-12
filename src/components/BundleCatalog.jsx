@@ -2,7 +2,7 @@ import { useState,useEffect } from "react";
 import CheckoutModal from "./CheckoutModal.jsx";
 import { BRAND_NAME, paths } from "../data/site.js";
 
-
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 
 
@@ -11,7 +11,7 @@ import { BRAND_NAME, paths } from "../data/site.js";
 function BundleCatalog({ network, pageClass }) {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [bundles, setBundles] = useState([])
-  const url = `http://localhost:4000/api/bundles`
+  const url = `${API}/api/bundles`
   useEffect(()=>{
     fetch(`${url}`)
     .then(res => res.json())
