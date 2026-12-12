@@ -9,7 +9,7 @@ app.use((req, res, next) => {
   console.log("REQUEST:", req.method, req.url);
   next();
 });
-app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174"] }));
+app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174","https://rae-bundles.vercel.app"] }));
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
