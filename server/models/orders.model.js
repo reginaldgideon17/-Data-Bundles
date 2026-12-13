@@ -95,3 +95,29 @@ export async function abandonOldOrders() {
   );
   return rowCount;
 }
+export async function listRecentOrders({ status, limit = 50 } = {}) {
+  const conditions = [];
+  const values = [];
+
+  if (status) {
+    values.push(status);
+    conditions.push(`status = $${values.length}`);
+  }
+
+  values.push(Math.min(Number(limit) || 50, 200)); // never return more than 200
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const { rows } = await pool.query(
+    `SELECT reference, network, bundle_label, amount, phone, status,
+            datasika_order_id, last_error, refund_status,
+            created_at, paid_at, delivered_at
+     FROM orders
+     ${where}
+     ORDER BY created_at DESC
+     LIMIT $${values.length}`,
+    values
+  );
+
+  return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
+}
