@@ -2,7 +2,7 @@ import { getBundleById } from "../models/bundles.model.js";
 import { refreshOrder } from "../services/fulfilment.js"
 import { normalizePhone } from "../utils/phone.js";
 import { newReference } from "../utils/reference.js";
-
+import { checkEligibility } from "../services/datasika.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
 
@@ -26,7 +26,18 @@ export async function createOrder(req, res) {
     if (!bundle) {
       return res.status(404).json({ message: "That bundle isn't available." });
     }
-
+    // MTN numbers Data Sika can't serve yet must be stopped BEFORE payment
+    if (bundle.network === "MTN") {
+      const check = await checkEligibility(msisdn);
+      if (!check.ok) {
+        return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
+      }
+      if (!check.canOrder) {
+        return res.status(422).json({
+          message: "This MTN number can't receive data through us yet. This often affects new or recently re-registered SIMs. Please try a different number.",
+        });
+      }
+    }
     const cleanName = typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null;
 
     const order = await insertOrder({

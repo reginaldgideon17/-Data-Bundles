@@ -26,7 +26,21 @@ export async function buyBundle({ productId, recipient, idempotencyKey }) {
   return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
   //return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
 }
+export async function checkEligibility(recipient) {
+  if (MOCK) return { ok: true, canOrder: true };
 
+  try {
+    const res = await fetch(
+      `${BASE_URL}/api-eligibility?recipient=${encodeURIComponent(recipient)}&service=data_bundles`,
+      { headers: authHeader() }
+    );
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body) return { ok: false };
+    return { ok: true, canOrder: body.can_order_now === true };
+  } catch {
+    return { ok: false };
+  }
+}
 export async function getDeliveryStatus(orderId) {
   if (MOCK) return "delivered";
 

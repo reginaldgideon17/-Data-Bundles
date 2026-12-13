@@ -34,6 +34,7 @@ async function deliver(order) {
     recipient: order.phone,
     idempotencyKey: order.reference,
   });
+  
 
   if (result.ok) return markDelivering(order.id, result.orderId);
   if (CUSTOMER_SIDE_ERRORS.has(result.error)) return markFailed(order.id, result.error);
