@@ -8,7 +8,11 @@ import {
 const CUSTOMER_SIDE_ERRORS = new Set([
   "invalid_recipient", "number_not_eligible", "product_unavailable", "dispatch_failed",
 ]);
+const MAX_WAIT_HOURS = 3;
 
+function waitedTooLong(order) {
+  return order.paid_at && Date.now() - new Date(order.paid_at).getTime() > MAX_WAIT_HOURS * 60 * 60 * 1000;
+}
 async function confirmPayment(order) {
   const tx = await verifyTransaction(order.reference);
   if (tx?.status !== "success") return;
@@ -38,10 +42,13 @@ async function deliver(order) {
 
   if (result.ok) return markDelivering(order.id, result.orderId);
   if (CUSTOMER_SIDE_ERRORS.has(result.error)) return markFailed(order.id, result.error);
-  if (RETRY_LATER_ERRORS.has(result.error)) {
-    return recordError(order.id, `${result.status} ${result.error}`, RETRY_DELAY_MINUTES);
+  // Waited long enough? Give up. markFailed also flags the order as needing a refund.
+  if (waitedTooLong(order)) {
+    return markFailed(order.id, `${result.error} (gave up after ${MAX_WAIT_HOURS}h)`);
   }
-  return recordError(order.id, `${result.status} ${result.error}`, 1); // any other error: wait 1 minute
+
+  const delay = RETRY_LATER_ERRORS.has(result.error) ? RETRY_DELAY_MINUTES : 1;
+  return recordError(order.id, `${result.status} ${result.error}`, delay);
 }
 
 async function checkDelivery(order) {
