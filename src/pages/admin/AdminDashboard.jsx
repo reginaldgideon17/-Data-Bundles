@@ -1,0 +1,58 @@
+import { useState, useEffect } from "react";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { adminFetch } from "../../lib/adminApi.js";
+
+function StatCard({ label, value, sub, warning }) {
+  return (
+    <div className={`stat-card${warning ? " stat-card-warning" : ""}`}>
+      <span className="stat-label">{label}</span>
+      <span className="stat-value">{value}</span>
+      {sub && <span className="stat-sub">{sub}</span>}
+    </div>
+  );
+}
+
+function AdminDashboard() {
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    adminFetch("/api/admin/stats")
+      .then(setStats)
+      .catch((err) => {
+        if (err.message === "UNAUTHORIZED") window.location.reload();
+        else setError("Could not load dashboard.");
+      });
+  }, []);
+
+  if (error) return <p className="form-notice" role="alert">{error}</p>;
+  if (!stats) return <p>Loading…</p>;
+
+  return (
+    <>
+      <div className="stat-cards">
+        <StatCard label="Today" value={`GH₵${stats.today.revenue.toFixed(2)}`} sub={`${stats.today.orders} orders`} />
+        <StatCard label="This week" value={`GH₵${stats.week.revenue.toFixed(2)}`} sub={`${stats.week.orders} orders`} />
+        <StatCard label="This month" value={`GH₵${stats.month.revenue.toFixed(2)}`} sub={`${stats.month.orders} orders`} />
+        <StatCard label="Delivered" value={stats.totalDelivered} />
+        <StatCard label="Failed" value={stats.totalFailed} />
+        <StatCard label="Refunds needed" value={stats.refundsNeeded} warning={stats.refundsNeeded > 0} />
+      </div>
+
+      <div className="chart-panel">
+        <h2>Revenue, last 14 days</h2>
+        <ResponsiveContainer width="100%" height={280}>
+          <LineChart data={stats.daily}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+            <XAxis dataKey="date" tickFormatter={(d) => d.slice(5)} fontSize={12} />
+            <YAxis fontSize={12} />
+            <Tooltip formatter={(value) => `GH₵${value}`} />
+            <Line type="monotone" dataKey="revenue" stroke="#f5a623" strokeWidth={2} dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+}
+
+export default AdminDashboard;

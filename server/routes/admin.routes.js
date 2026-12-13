@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/adminAuth.js";
-import { listRecentOrders } from "../models/orders.model.js";
+import { listRecentOrders,getAdminStats } from "../models/orders.model.js";
 
 const router = Router();
 
@@ -43,7 +43,15 @@ router.post("/login", loginLimiter, async (req, res) => {
 
 // Everything below this line needs a valid token
 router.use(requireAdmin);
-
+router.get("/stats", async (req, res) => {
+  try {
+    const stats = await getAdminStats();
+    res.json(stats);
+  } catch (error) {
+    console.error("admin stats failed:", error.message);
+    res.status(500).json({ message: "Could not load stats." });
+  }
+});
 router.get("/ping", (req, res) => res.json({ ok: true }));
 
 router.get("/orders", async (req, res) => {

@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
-import { getAdminToken, clearAdminToken, loginAdmin, adminFetch } from '../../lib/adminApi.js';
+import { useState } from "react";
+import { getAdminToken, clearAdminToken, loginAdmin } from "../../lib/adminApi.js";
+import AdminDashboard from "./AdminDashboard.jsx";
+import AdminOrders from "./AdminOrders.jsx";
 
 function AdminLogin({ onLoggedIn }) {
   const [email, setEmail] = useState("");
@@ -38,91 +40,38 @@ function AdminLogin({ onLoggedIn }) {
   );
 }
 
-function OrdersTable() {
-  const [orders, setOrders] = useState([]);
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const query = status ? `?status=${encodeURIComponent(status)}` : "";
-      const data = await adminFetch(`/api/admin/orders${query}`);
-      setOrders(data.orders);
-    } catch (err) {
-      if (err.message === "UNAUTHORIZED") {
-        window.location.reload(); // drop back to the login screen
-      } else {
-        setError("Could not load orders.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [status]);
-
-  useEffect(() => { load(); }, [load]);
+function AdminShell() {
+  const [tab, setTab] = useState("dashboard");
 
   return (
     <main className="page-main">
-      <div className="page-heading">
-        <h1>Orders</h1>
+      <div className="admin-toolbar">
+        <nav className="admin-nav">
+          <button
+            className={tab === "dashboard" ? "admin-nav-active" : ""}
+            onClick={() => setTab("dashboard")}
+          >
+            Dashboard
+          </button>
+          <button
+            className={tab === "orders" ? "admin-nav-active" : ""}
+            onClick={() => setTab("orders")}
+          >
+            Orders
+          </button>
+        </nav>
         <button onClick={() => { clearAdminToken(); window.location.reload(); }}>Log out</button>
       </div>
 
-      <div className="form-stack" style={{ maxWidth: 240 }}>
-        <label>
-          Filter by status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All</option>
-            <option value="pending_payment">Pending payment</option>
-            <option value="paid">Paid</option>
-            <option value="delivering">Delivering</option>
-            <option value="delivered">Delivered</option>
-            <option value="failed">Failed</option>
-            <option value="abandoned">Abandoned</option>
-          </select>
-        </label>
-      </div>
-
-      {loading && <p>Loading…</p>}
-      {error && <p className="form-notice" role="alert">{error}</p>}
-
-      {!loading && !error && (
-        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "1rem" }}>
-          <thead>
-            <tr>
-              <th>Reference</th><th>Network</th><th>Bundle</th><th>Amount</th>
-              <th>Phone</th><th>Status</th><th>Refund</th><th>Error</th><th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => (
-              <tr key={o.reference}>
-                <td>{o.reference}</td>
-                <td>{o.network}</td>
-                <td>{o.bundle_label}</td>
-                <td>GH₵{o.amount}</td>
-                <td>{o.phone}</td>
-                <td>{o.status}</td>
-                <td>{o.refund_status ?? "—"}</td>
-                <td>{o.last_error ?? "—"}</td>
-                <td>{new Date(o.created_at).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {tab === "dashboard" ? <AdminDashboard /> : <AdminOrders />}
     </main>
   );
 }
 
 function AdminPage() {
   const [loggedIn, setLoggedIn] = useState(!!getAdminToken());
-
   if (!loggedIn) return <AdminLogin onLoggedIn={() => setLoggedIn(true)} />;
-  return <OrdersTable />;
+  return <AdminShell />;
 }
 
 export default AdminPage;

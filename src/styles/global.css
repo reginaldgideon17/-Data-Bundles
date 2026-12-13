@@ -1180,4 +1180,126 @@ h1,h2,h3,p{
 }
 
 }
+.admin-table-wrap {
+  overflow-x: auto;
+  margin-top: 1.5rem;
+}
 
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  border-bottom: 1px solid #e5e5e5;
+  white-space: nowrap;
+}
+
+.admin-table th {
+  font-weight: 600;
+  color: #555;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.admin-table tr:hover {
+  background: #fafafa;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-pending_payment { background: #fff3cd; color: #856404; }
+.status-paid,
+.status-delivering      { background: #d1ecf1; color: #0c5460; }
+.status-delivered       { background: #d4edda; color: #155724; }
+.status-failed          { background: #f8d7da; color: #721c24; }
+.status-abandoned       { background: #e2e3e5; color: #41464b; }
+
+.admin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.admin-nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-nav button {
+  background: none;
+  border: none;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  color: #666;
+}
+
+.admin-nav button.admin-nav-active {
+  background: #fdf0d5;
+  color: #222;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.stat-card {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat-card-warning {
+  border-color: #f5c2c7;
+  background: #fff5f5;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #888;
+  letter-spacing: 0.03em;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.stat-sub {
+  font-size: 0.8rem;
+  color: #999;
+}
+
+.chart-panel {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  padding: 1rem;
+  margin-top: 1.5rem;
+}
+
+.chart-panel h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}

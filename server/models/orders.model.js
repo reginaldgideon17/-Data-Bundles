@@ -121,3 +121,53 @@ export async function listRecentOrders({ status, limit = 50 } = {}) {
 
   return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
 }
+export async function getAdminStats() {
+  const { rows: [totals] } = await pool.query(`
+    select
+      count(*) filter (where created_at >= current_date) as today_orders,
+      coalesce(sum(paid_amount) filter (where paid_at >= current_date), 0) as today_revenue,
+      count(*) filter (where created_at >= date_trunc('week', now())) as week_orders,
+      coalesce(sum(paid_amount) filter (where paid_at >= date_trunc('week', now())), 0) as week_revenue,
+      count(*) filter (where created_at >= date_trunc('month', now())) as month_orders,
+      coalesce(sum(paid_amount) filter (where paid_at >= date_trunc('month', now())), 0) as month_revenue,
+      count(*) filter (where status = 'delivered') as total_delivered,
+      count(*) filter (where status = 'failed') as total_failed,
+      count(*) filter (where refund_status = 'needed') as refunds_needed
+    from orders
+  `);
+
+  const { rows: dailyRows } = await pool.query(`
+    select date_trunc('day', created_at)::date as day,
+           count(*) as orders,
+           coalesce(sum(paid_amount) filter (where paid_at is not null), 0) as revenue
+    from orders
+    where created_at >= current_date - interval '13 days'
+    group by day
+    order by day
+  `);
+
+  // Fill in the days that had zero orders, so the chart has no gaps
+  const byDay = new Map(dailyRows.map((r) => [r.day.toISOString().slice(0, 10), r]));
+  const daily = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const row = byDay.get(key);
+    daily.push({
+      date: key,
+      orders: row ? Number(row.orders) : 0,
+      revenue: row ? Number(row.revenue) : 0,
+    });
+  }
+
+  return {
+    today: { orders: Number(totals.today_orders), revenue: Number(totals.today_revenue) },
+    week: { orders: Number(totals.week_orders), revenue: Number(totals.week_revenue) },
+    month: { orders: Number(totals.month_orders), revenue: Number(totals.month_revenue) },
+    totalDelivered: Number(totals.total_delivered),
+    totalFailed: Number(totals.total_failed),
+    refundsNeeded: Number(totals.refunds_needed),
+    daily,
+  };
+}
