@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/adminAuth.js";
 import { listRecentOrders,getAdminStats } from "../models/orders.model.js";
-
+import { getAllBundlesAdmin, updateBundle } from "../models/bundles.model.js";
 const router = Router();
 
 const loginLimiter = rateLimit({
@@ -43,6 +43,35 @@ router.post("/login", loginLimiter, async (req, res) => {
 
 // Everything below this line needs a valid token
 router.use(requireAdmin);
+router.get("/bundles", async (req, res) => {
+  try {
+    const bundles = await getAllBundlesAdmin();
+    res.json({ bundles });
+  } catch (error) {
+    console.error("admin listBundles failed:", error.message);
+    res.status(500).json({ message: "Could not load bundles." });
+  }
+});
+
+router.patch("/bundles/:id", async (req, res) => {
+  try {
+    const { price, active } = req.body ?? {};
+
+    if (price !== undefined && (typeof price !== "number" || price <= 0)) {
+      return res.status(400).json({ message: "Price must be a positive number." });
+    }
+    if (active !== undefined && typeof active !== "boolean") {
+      return res.status(400).json({ message: "Active must be true or false." });
+    }
+
+    const updated = await updateBundle(req.params.id, { price, active });
+    if (!updated) return res.status(404).json({ message: "Bundle not found." });
+    res.json({ bundle: updated });
+  } catch (error) {
+    console.error("admin updateBundle failed:", error.message);
+    res.status(500).json({ message: "Could not update bundle." });
+  }
+});
 router.get("/stats", async (req, res) => {
   try {
     const stats = await getAdminStats();

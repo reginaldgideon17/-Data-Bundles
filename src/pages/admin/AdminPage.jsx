@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getAdminToken, clearAdminToken, loginAdmin } from "../../lib/adminApi.js";
 import AdminDashboard from "./AdminDashboard.jsx";
 import AdminOrders from "./AdminOrders.jsx";
-
+import AdminBundles from "./AdminBundles.jsx";
 function AdminLogin({ onLoggedIn }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,11 +59,17 @@ function AdminShell() {
           >
             Orders
           </button>
+          <button
+  className={tab === "bundles" ? "admin-nav-active" : ""}
+  onClick={() => setTab("bundles")}
+>
+  Bundles
+</button>
         </nav>
         <button onClick={() => { clearAdminToken(); window.location.reload(); }}>Log out</button>
       </div>
 
-      {tab === "dashboard" ? <AdminDashboard /> : <AdminOrders />}
+  {tab === "dashboard" ? <AdminDashboard /> : tab === "orders" ? <AdminOrders /> : <AdminBundles />}
     </main>
   );
 }
