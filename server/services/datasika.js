@@ -26,6 +26,7 @@ export async function buyBundle({ productId, recipient, idempotencyKey }) {
   return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
   //return { ok: false, status: res.status, error: body?.error ?? body?.code ?? `http_${res.status}` };
 }
+
 export async function checkEligibility(recipient) {
   if (MOCK) return { ok: true, canOrder: true };
 
@@ -37,6 +38,22 @@ export async function checkEligibility(recipient) {
     const body = await res.json().catch(() => null);
     if (!res.ok || !body) return { ok: false };
     return { ok: true, canOrder: body.can_order_now === true };
+  } catch {
+    return { ok: false };
+  }
+}
+// How much can this key actually spend right now?
+export async function getSpendableBalance() {
+  if (MOCK) return { ok: true, spendable: Infinity };
+
+  try {
+    const res = await fetch(`${BASE_URL}/api-wallet`, { headers: authHeader() });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || typeof body?.balance !== "number") return { ok: false };
+
+    // The docs: usable amount = the smaller of balance and cap_remaining (null = no cap)
+    const cap = typeof body.cap_remaining === "number" ? body.cap_remaining : Infinity;
+    return { ok: true, spendable: Math.min(body.balance, cap) };
   } catch {
     return { ok: false };
   }

@@ -2,7 +2,7 @@ import { getBundleById } from "../models/bundles.model.js";
 import { refreshOrder } from "../services/fulfilment.js"
 import { normalizePhone } from "../utils/phone.js";
 import { newReference } from "../utils/reference.js";
-import { checkEligibility } from "../services/datasika.js";
+import { checkEligibility ,getSpendableBalance} from "../services/datasika.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
 
@@ -39,7 +39,12 @@ export async function createOrder(req, res) {
       }
     }
     const cleanName = typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null;
-
+    // Don't take payment for something we can't afford to send
+    const wallet = await getSpendableBalance();
+    if (!wallet.ok || wallet.spendable < bundle.price) {
+      console.warn("Wallet too low or unreadable. Spendable:", wallet.spendable, "needed:", bundle.price);
+      return res.status(503).json({ message: "This bundle is temporarily unavailable. Please try again later." });
+    }
     const order = await insertOrder({
       reference: newReference(),
       bundleId: bundle.id,
