@@ -1,19 +1,18 @@
-import crypto from "crypto";
+import jwt from "jsonwebtoken";
 
 export function requireAdmin(req, res, next) {
-  const expected = (process.env.ADMIN_TOKEN ?? "").trim();
-  if (expected.length < 32) {
+  const secret = (process.env.JWT_SECRET ?? "").trim();
+  if (secret.length < 32) {
     return res.status(503).json({ message: "Admin is not configured." });
   }
 
   const header = req.get("authorization") ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  try {
+    jwt.verify(token, secret);
+    next();
+  } catch {
     return res.status(401).json({ message: "Unauthorized." });
   }
-
-  next();
 }

@@ -1,9 +1,47 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/adminAuth.js";
 import { listRecentOrders } from "../models/orders.model.js";
 
 const router = Router();
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many login attempts. Try again later." },
+});
+
+// Public: no requireAdmin yet, this IS the login
+router.post("/login", loginLimiter, async (req, res) => {
+  const { email, password } = req.body ?? {};
+  const expectedEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  const hash = process.env.ADMIN_PASSWORD_HASH ?? "";
+  const secret = (process.env.JWT_SECRET ?? "").trim();
+
+  if (!expectedEmail || !hash || secret.length < 32) {
+    return res.status(503).json({ message: "Admin is not configured." });
+  }
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ message: "Email and password required." });
+  }
+  if (email.trim().toLowerCase() !== expectedEmail) {
+    return res.status(401).json({ message: "Invalid email or password." });
+  }
+
+  const ok = await bcrypt.compare(password, hash);
+  if (!ok) {
+    return res.status(401).json({ message: "Invalid email or password." });
+  }
+
+  const token = jwt.sign({ sub: "admin" }, secret, { expiresIn: "12h" });
+  res.json({ token });
+});
+
+// Everything below this line needs a valid token
 router.use(requireAdmin);
 
 router.get("/ping", (req, res) => res.json({ ok: true }));

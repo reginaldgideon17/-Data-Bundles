@@ -1,0 +1,38 @@
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+export function getAdminToken() {
+  return sessionStorage.getItem("admin_token") || "";
+}
+
+function setAdminToken(token) {
+  sessionStorage.setItem("admin_token", token);
+}
+
+export function clearAdminToken() {
+  sessionStorage.removeItem("admin_token");
+}
+
+export async function loginAdmin(email, password) {
+  const res = await fetch(`${API}/api/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || "Login failed");
+  setAdminToken(body.token);
+}
+
+export async function adminFetch(path) {
+  const token = getAdminToken();
+  const res = await fetch(`${API}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401) {
+    clearAdminToken();
+    throw new Error("UNAUTHORIZED");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || "Request failed");
+  return body;
+}
