@@ -13,7 +13,7 @@ export async function insertOrder({ reference, bundleId, network, bundleLabel, a
 export async function getOrderByReference(reference) {
   const { rows } = await pool.query(
 `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
-        datasika_product_id, datasika_order_id
+        datasika_product_id, datasika_order_id, next_attempt_at
  FROM orders WHERE reference = $1`,
     [reference]
   );
@@ -41,8 +41,8 @@ export async function markDelivering(id, datasikaOrderId) {
 
 export async function markDelivered(id) {
   await pool.query(
-    `UPDATE orders SET status = 'delivered', delivered_at = now(), last_error = NULL
-     WHERE id = $1 AND status IN ('paid', 'delivering')`,
+    `UPDATE orders SET status = 'delivering', datasika_order_id = $2, last_error = NULL, next_attempt_at = NULL
+ WHERE id = $1 AND status = 'paid'`,
     [id]
   );
 }
@@ -55,15 +55,24 @@ export async function markFailed(id, reason) {
   );
 }
 
-export async function recordError(id, message) {
-  await pool.query(`UPDATE orders SET last_error = $2 WHERE id = $1`, [id, message]);
+export async function recordError(id, message, retryInMinutes = 0) {
+  await pool.query(
+    `UPDATE orders
+     SET last_error = $2,
+         next_attempt_at = CASE
+           WHEN $3::int > 0 THEN now() + make_interval(mins => $3::int)
+           ELSE NULL
+         END
+     WHERE id = $1`,
+    [id, message, retryInMinutes]
+  );
 }
 export async function listOpenOrders() {
   const { rows } = await pool.query(
-    `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
-            datasika_product_id, datasika_order_id
-     FROM orders
-     WHERE status IN ('paid', 'delivering')
+  `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
+        datasika_product_id, datasika_order_id, next_attempt_at
+ FROM orders
+ WHERE  status IN ('paid', 'delivering')
         OR (status = 'pending_payment'
             AND created_at < now() - interval '2 minutes'
             AND created_at > now() - interval '1 hour')

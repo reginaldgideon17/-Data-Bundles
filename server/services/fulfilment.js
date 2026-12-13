@@ -21,7 +21,14 @@ async function confirmPayment(order) {
   await markPaid(order.id, tx.amount / 100);
 }
 
+// Data Sika says "not yet", so wait before asking again
+const RETRY_LATER_ERRORS = new Set(["number_not_verified", "number_check_unavailable"]);
+const RETRY_DELAY_MINUTES = 5;
+
 async function deliver(order) {
+  // Still in a waiting period? Don't ask Data Sika again yet.
+  if (order.next_attempt_at && new Date(order.next_attempt_at) > new Date()) return;
+
   const result = await buyBundle({
     productId: order.datasika_product_id,
     recipient: order.phone,
@@ -30,7 +37,10 @@ async function deliver(order) {
 
   if (result.ok) return markDelivering(order.id, result.orderId);
   if (CUSTOMER_SIDE_ERRORS.has(result.error)) return markFailed(order.id, result.error);
-  return recordError(order.id, `${result.status} ${result.error}`);
+  if (RETRY_LATER_ERRORS.has(result.error)) {
+    return recordError(order.id, `${result.status} ${result.error}`, RETRY_DELAY_MINUTES);
+  }
+  return recordError(order.id, `${result.status} ${result.error}`, 1); // any other error: wait 1 minute
 }
 
 async function checkDelivery(order) {
