@@ -1,5 +1,5 @@
 export const BRAND_NAME = "Rae's Data Gh";
-
+export const SUPPORT_EMAIL = "your-real-address@example.com";
 export const paths = {
   home: "/",
   mtn: "/mtn",

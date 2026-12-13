@@ -30,9 +30,8 @@ function StatusPage() {
         setOrder(data.order);
 
         if (s === "pending_payment") setMessage("Waiting for payment…");
-        else if (s === "paid" || s === "delivering") setMessage("Payment received. Sending your data…");
-        else if (s === "delivered") setMessage("Delivered! Enjoy your data.");
-        else if (s === "failed") setMessage("Something went wrong. Contact support with your reference.");
+        else if (s === "paid" || s === "delivering") setMessage("Payment received. We're sending your data. This usually takes a few minutes."); else if (s === "delivered") setMessage("Delivered! Enjoy your data.");
+        else if (s === "failed") setMessage("We couldn't deliver this order. If you were charged, you'll be refunded.");
         else if (s === "abandoned") setMessage("This order was never paid and has expired.");
 
         if (["delivered", "failed", "abandoned"].includes(s)) {
@@ -93,6 +92,15 @@ function StatusPage() {
       </div>
       <section className="form-panel section-wrap narrow-wrap status-panel">
         <p className="form-notice" role="status">{message}</p>
+            {order?.status === "failed" && (
+      <p>
+        Questions about your refund? Email{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Order ${ref}`)}`}>
+          {SUPPORT_EMAIL}
+        </a>{" "}
+        and include your reference <strong>{ref}</strong>.
+      </p>
+    )}
         {order && (
           <p>
             {order.network} · {order.bundle} · GH₵{order.amount} · {order.phone}
