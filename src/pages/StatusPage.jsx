@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-
+import { SUPPORT_EMAIL } from "../data/site.js";
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 function StatusPage() {
