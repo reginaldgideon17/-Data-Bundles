@@ -29,7 +29,7 @@ function AdminDashboard() {
   if (!stats) return <p>Loading…</p>;
 
   return (
-    <>
+    <section className="admin-dashboard" aria-label="Store overview">
       <div className="stat-cards">
         <StatCard label="Today" value={`GH₵${stats.today.revenue.toFixed(2)}`} sub={`${stats.today.orders} orders`} />
         <StatCard label="This week" value={`GH₵${stats.week.revenue.toFixed(2)}`} sub={`${stats.week.orders} orders`} />
@@ -43,15 +43,15 @@ function AdminDashboard() {
         <h2>Revenue, last 14 days</h2>
         <ResponsiveContainer width="100%" height={280}>
           <LineChart data={stats.daily}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e9edf5" />
             <XAxis dataKey="date" tickFormatter={(d) => d.slice(5)} fontSize={12} />
             <YAxis fontSize={12} />
             <Tooltip formatter={(value) => `GH₵${value}`} />
-            <Line type="monotone" dataKey="revenue" stroke="#f5a623" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="revenue" stroke="#5148e8" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-    </>
+    </section>
   );
 }
 

@@ -26,7 +26,7 @@ function AdminOrders() {
 
   return (
     <>
-      <div className="form-stack" style={{ maxWidth: 240 }}>
+      <div className="form-stack admin-orders-filter">
         <label>
           Filter by status
           <select value={status} onChange={(e) => setStatus(e.target.value)}>

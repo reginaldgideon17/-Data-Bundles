@@ -9,6 +9,15 @@ function BundleRow({ bundle, onSaved }) {
 
   const dirty = Number(price) !== bundle.price || active !== bundle.active;
   const profit = bundle.cost !== null ? (Number(price) - bundle.cost).toFixed(2) : null;
+  const networkName = String(bundle.network);
+  const networkKey = networkName.toLowerCase();
+  const networkTone = networkKey.includes("mtn")
+    ? "mtn"
+    : networkKey.includes("telecel")
+      ? "telecel"
+      : networkKey.includes("tigo")
+        ? "tigo"
+        : "";
 
   async function save() {
     setSaving(true);
@@ -28,7 +37,11 @@ function BundleRow({ bundle, onSaved }) {
 
   return (
     <tr>
-      <td>{bundle.network}</td>
+      <td>
+        <span className={`admin-network-badge${networkTone ? ` admin-network-${networkTone}` : ""}`}>
+          {networkName}
+        </span>
+      </td>
       <td>{bundle.size_label}</td>
       <td>
         <input
