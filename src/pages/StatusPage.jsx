@@ -9,6 +9,15 @@ function StatusPage() {
   const [order, setOrder] = useState(null);
   const [message, setMessage] = useState("Checking your order…");
   const [typed, setTyped] = useState("");
+  const networkName = order?.network || "";
+  const networkKey = networkName.toLowerCase();
+  const networkTone = networkKey.includes("telecel")
+    ? "telecel"
+    : networkKey.includes("tigo")
+      ? "tigo"
+      : networkKey.includes("mtn")
+        ? "mtn"
+        : "";
 
   useEffect(() => {
     if (!ref) return;
@@ -52,12 +61,19 @@ function StatusPage() {
   if (!ref) {
     return (
       <main className="page-main">
-        <div className="page-heading">
+        <div className="page-heading tracking-heading">
           <span className="eyebrow">ORDER TRACKING</span>
           <h1>Where's my data?</h1>
           <p>Enter your order reference (it starts with RD-).</p>
         </div>
-        <section className="form-panel section-wrap narrow-wrap status-panel">
+        <section className="form-panel section-wrap narrow-wrap status-panel status-lookup-panel">
+          <div className="status-panel-intro">
+            <span className="status-panel-icon" aria-hidden="true">⌕</span>
+            <div>
+              <h2>Look up your order</h2>
+              <p>Your reference is included in your payment confirmation.</p>
+            </div>
+          </div>
           <form
             className="form-stack"
             onSubmit={(e) => {
@@ -85,25 +101,39 @@ function StatusPage() {
 
   return (
     <main className="page-main">
-      <div className="page-heading">
+      <div className="page-heading tracking-heading">
         <span className="eyebrow">ORDER TRACKING</span>
         <h1>Where's my data?</h1>
         <p>Reference: <strong>{ref}</strong></p>
       </div>
-      <section className="form-panel section-wrap narrow-wrap status-panel">
-        <p className="form-notice" role="status">{message}</p>
-            {order?.status === "failed" && (
-      <p>
-        Questions about your refund? Email{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Order ${ref}`)}`}>
-          {SUPPORT_EMAIL}
-        </a>{" "}
-        and include your reference <strong>{ref}</strong>.
-      </p>
-    )}
+      <section className="form-panel section-wrap narrow-wrap status-panel status-result-panel">
+        <div className={`status-message status-message-${order?.status || "checking"}`} role="status">
+          <span className="status-message-icon" aria-hidden="true">
+            {order?.status === "delivered" ? "✓" : order?.status === "failed" ? "!" : "…"}
+          </span>
+          <div>
+            <span className="status-message-label">ORDER UPDATE</span>
+            <p>{message}</p>
+          </div>
+        </div>
         {order && (
-          <p>
-            {order.network} · {order.bundle} · GH₵{order.amount} · {order.phone}
+          <dl className="status-order-details">
+            <div>
+              <dt>Network</dt>
+              <dd><span className={`status-network${networkTone ? ` status-network-${networkTone}` : ""}`}>{networkName}</span></dd>
+            </div>
+            <div><dt>Bundle</dt><dd>{order.bundle}</dd></div>
+            <div><dt>Amount</dt><dd>GH₵{order.amount}</dd></div>
+            <div><dt>Recipient</dt><dd>{order.phone}</dd></div>
+          </dl>
+        )}
+        {order?.status === "failed" && (
+          <p className="status-support-note">
+            Questions about your refund? Email{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Order ${ref}`)}`}>
+              {SUPPORT_EMAIL}
+            </a>{" "}
+            and include your reference <strong>{ref}</strong>.
           </p>
         )}
         <div className="privacy-note"><span aria-hidden="true">◈</span><p>Only order and delivery details are shown. Payment details remain private.</p></div>

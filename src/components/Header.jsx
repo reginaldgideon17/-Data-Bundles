@@ -4,6 +4,7 @@ import { mainLinks } from "../data/site.js";
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
 
   return (
     <header className="site-header">
@@ -20,7 +21,14 @@ function Header() {
         </button>
         <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
           {mainLinks.map(([label, path]) => (
-            <a key={path} href={path} onClick={() => setMenuOpen(false)}>{label}</a>
+            <a
+              key={path}
+              href={path}
+              aria-current={currentPath === path ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              {label}
+            </a>
           ))}
         </nav>
       </div>
