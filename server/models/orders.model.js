@@ -95,6 +95,7 @@ export async function abandonOldOrders() {
   );
   return rowCount;
 }
+
 export async function listRecentOrders({ status, limit = 50 } = {}) {
   const conditions = [];
   const values = [];
@@ -121,6 +122,7 @@ export async function listRecentOrders({ status, limit = 50 } = {}) {
 
   return rows.map((row) => ({ ...row, amount: Number(row.amount) }));
 }
+
 export async function getAdminStats() {
   const { rows: [totals] } = await pool.query(`
     select
@@ -146,7 +148,6 @@ export async function getAdminStats() {
     order by day
   `);
 
-  // Fill in the days that had zero orders, so the chart has no gaps
   const byDay = new Map(dailyRows.map((r) => [r.day.toISOString().slice(0, 10), r]));
   const daily = [];
   for (let i = 13; i >= 0; i--) {
@@ -170,4 +171,14 @@ export async function getAdminStats() {
     refundsNeeded: Number(totals.refunds_needed),
     daily,
   };
+}
+
+export async function markOrderRefunded(reference) {
+  const { rows } = await pool.query(
+    `UPDATE orders SET refund_status = 'refunded'
+     WHERE reference = $1 AND refund_status = 'needed'
+     RETURNING reference, refund_status`,
+    [reference]
+  );
+  return rows[0] ?? null;
 }

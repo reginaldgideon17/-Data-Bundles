@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { clearAdminToken, adminFetch } from "../../lib/adminApi.js";
+import { adminFetch, adminPost } from "../../lib/adminApi.js";
 
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -23,6 +23,17 @@ function AdminOrders() {
   }, [status]);
 
   useEffect(() => { load(); }, [load]);
+
+  async function handleRefund(reference) {
+    try {
+      await adminPost(`/api/admin/orders/${reference}/refund`);
+      setOrders((prev) =>
+        prev.map((o) => (o.reference === reference ? { ...o, refund_status: "refunded" } : o))
+      );
+    } catch (err) {
+      alert(err.message);
+    }
+  }
 
   return (
     <>
@@ -62,7 +73,13 @@ function AdminOrders() {
                   <td>GH₵{o.amount}</td>
                   <td>{o.phone}</td>
                   <td><span className={`status-pill status-${o.status}`}>{o.status}</span></td>
-                  <td>{o.refund_status ?? "—"}</td>
+                  <td>
+                    {o.refund_status === "needed" ? (
+                      <button onClick={() => handleRefund(o.reference)}>Mark refunded</button>
+                    ) : (
+                      o.refund_status ?? "—"
+                    )}
+                  </td>
                   <td>{o.last_error ?? "—"}</td>
                   <td>{new Date(o.created_at).toLocaleString()}</td>
                 </tr>

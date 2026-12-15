@@ -3,8 +3,9 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/adminAuth.js";
-import { listRecentOrders,getAdminStats } from "../models/orders.model.js";
+import { listRecentOrders, getAdminStats, markOrderRefunded } from "../models/orders.model.js";
 import { getAllBundlesAdmin, updateBundle } from "../models/bundles.model.js";
+import { getWalletInfo } from "../services/datasika.js";
 const router = Router();
 
 const loginLimiter = rateLimit({
@@ -43,6 +44,7 @@ router.post("/login", loginLimiter, async (req, res) => {
 
 // Everything below this line needs a valid token
 router.use(requireAdmin);
+
 router.get("/bundles", async (req, res) => {
   try {
     const bundles = await getAllBundlesAdmin();
@@ -72,6 +74,7 @@ router.patch("/bundles/:id", async (req, res) => {
     res.status(500).json({ message: "Could not update bundle." });
   }
 });
+
 router.get("/stats", async (req, res) => {
   try {
     const stats = await getAdminStats();
@@ -81,6 +84,18 @@ router.get("/stats", async (req, res) => {
     res.status(500).json({ message: "Could not load stats." });
   }
 });
+
+router.get("/wallet", async (req, res) => {
+  try {
+    const wallet = await getWalletInfo();
+    if (!wallet.ok) return res.status(502).json({ message: "Could not reach Data Sika wallet." });
+    res.json({ wallet });
+  } catch (error) {
+    console.error("admin wallet failed:", error.message);
+    res.status(500).json({ message: "Could not load wallet." });
+  }
+});
+
 router.get("/ping", (req, res) => res.json({ ok: true }));
 
 router.get("/orders", async (req, res) => {
@@ -91,6 +106,18 @@ router.get("/orders", async (req, res) => {
   } catch (error) {
     console.error("admin listOrders failed:", error.message);
     res.status(500).json({ message: "Could not load orders." });
+  }
+});
+
+router.post("/orders/:reference/refund", async (req, res) => {
+  try {
+    const reference = String(req.params.reference).trim().toUpperCase();
+    const updated = await markOrderRefunded(reference);
+    if (!updated) return res.status(404).json({ message: "Order not found or doesn't need a refund." });
+    res.json({ order: updated });
+  } catch (error) {
+    console.error("admin refund failed:", error.message);
+    res.status(500).json({ message: "Could not mark order refunded." });
   }
 });
 

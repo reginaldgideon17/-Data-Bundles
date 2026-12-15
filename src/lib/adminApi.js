@@ -36,10 +36,27 @@ export async function adminFetch(path) {
   if (!res.ok) throw new Error(body?.message || "Request failed");
   return body;
 }
+
 export async function adminPatch(path, body) {
   const token = getAdminToken();
   const res = await fetch(`${API}${path}`, {
     method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    clearAdminToken();
+    throw new Error("UNAUTHORIZED");
+  }
+  const resBody = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(resBody?.message || "Request failed");
+  return resBody;
+}
+
+export async function adminPost(path, body = {}) {
+  const token = getAdminToken();
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });

@@ -14,6 +14,7 @@ function StatCard({ label, value, sub, warning }) {
 
 function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [wallet, setWallet] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -23,6 +24,10 @@ function AdminDashboard() {
         if (err.message === "UNAUTHORIZED") window.location.reload();
         else setError("Could not load dashboard.");
       });
+
+    adminFetch("/api/admin/wallet")
+      .then((d) => setWallet(d.wallet))
+      .catch(() => setWallet(null));
   }, []);
 
   if (error) return <p className="form-notice" role="alert">{error}</p>;
@@ -31,6 +36,14 @@ function AdminDashboard() {
   return (
     <section className="admin-dashboard" aria-label="Store overview">
       <div className="stat-cards">
+        {wallet && (
+          <StatCard
+            label="Data Sika wallet"
+            value={`GH₵${wallet.balance.toFixed(2)}`}
+            sub={wallet.spend_cap ? `Cap: GH₵${wallet.spend_cap}` : null}
+            warning={wallet.balance < 10}
+          />
+        )}
         <StatCard label="Today" value={`GH₵${stats.today.revenue.toFixed(2)}`} sub={`${stats.today.orders} orders`} />
         <StatCard label="This week" value={`GH₵${stats.week.revenue.toFixed(2)}`} sub={`${stats.week.orders} orders`} />
         <StatCard label="This month" value={`GH₵${stats.month.revenue.toFixed(2)}`} sub={`${stats.month.orders} orders`} />

@@ -1,18 +1,39 @@
 import { verifyTransaction } from "./paystack.js";
-import { buyBundle, getDeliveryStatus } from "./datasika.js";
+import { buyBundle, getDeliveryStatus, sendAdminSms } from "./datasika.js";
 import {
   getOrderByReference, markPaid, markDelivering, markDelivered, markFailed, recordError,
 } from "../models/orders.model.js";
 
-// Errors that mean "this order can never succeed", so we give up on it.
-const CUSTOMER_SIDE_ERRORS = new Set([
+// These mean "stop now, flag for refund" — never retried, even after a wallet top-up.
+const IMMEDIATE_FAIL_ERRORS = new Set([
   "invalid_recipient", "number_not_eligible", "product_unavailable", "dispatch_failed",
+  "number_not_verified",
+  "insufficient_balance", "spend_cap_exceeded",
+  "invalid_amount", "network_not_allowed_for_key", "service_not_enabled_for_key",
+  "key_expired", "key_revoked", "key_suspended", "key_inactive",
+  "ip_not_allowed", "api_access_disabled",
 ]);
-const MAX_WAIT_HOURS = 3;
+
+// Data Sika's own docs say these are transient — worth a few short retries.
+const RETRY_BRIEFLY_ERRORS = new Set([
+  "request_in_progress", "rate_limited", "number_check_unavailable",
+  "system_offline", "purchase_failed", "api_temporarily_disabled",
+  "service_unavailable", "team_check_failed",
+]);
+
+const RETRY_DELAY_MINUTES = 2;
+const MAX_WAIT_MINUTES = 30;
 
 function waitedTooLong(order) {
-  return order.paid_at && Date.now() - new Date(order.paid_at).getTime() > MAX_WAIT_HOURS * 60 * 60 * 1000;
+  return order.paid_at && Date.now() - new Date(order.paid_at).getTime() > MAX_WAIT_MINUTES * 60 * 1000;
 }
+
+async function notifyRefundNeeded(order, reason) {
+  if (!order.paid_at) return; // never charged, nothing to refund
+  const msg = `Refund needed: ${order.reference} ${order.network} ${order.bundle_label} to ${order.phone}. Reason: ${reason}.`;
+  try { await sendAdminSms(msg); } catch (err) { console.error("notifyRefundNeeded failed:", err.message); }
+}
+
 async function confirmPayment(order) {
   const tx = await verifyTransaction(order.reference);
   if (tx?.status !== "success") return;
@@ -25,12 +46,7 @@ async function confirmPayment(order) {
   await markPaid(order.id, tx.amount / 100);
 }
 
-// Data Sika says "not yet", so wait before asking again
-const RETRY_LATER_ERRORS = new Set(["number_not_verified", "number_check_unavailable"]);
-const RETRY_DELAY_MINUTES = 5;
-
 async function deliver(order) {
-  // Still in a waiting period? Don't ask Data Sika again yet.
   if (order.next_attempt_at && new Date(order.next_attempt_at) > new Date()) return;
 
   const result = await buyBundle({
@@ -38,23 +54,31 @@ async function deliver(order) {
     recipient: order.phone,
     idempotencyKey: order.reference,
   });
-  
 
   if (result.ok) return markDelivering(order.id, result.orderId);
-  if (CUSTOMER_SIDE_ERRORS.has(result.error)) return markFailed(order.id, result.error);
-  // Waited long enough? Give up. markFailed also flags the order as needing a refund.
-  if (waitedTooLong(order)) {
-    return markFailed(order.id, `${result.error} (gave up after ${MAX_WAIT_HOURS}h)`);
+
+  if (IMMEDIATE_FAIL_ERRORS.has(result.error)) {
+    await markFailed(order.id, result.error);
+    return notifyRefundNeeded(order, result.error);
   }
 
-  const delay = RETRY_LATER_ERRORS.has(result.error) ? RETRY_DELAY_MINUTES : 1;
-  return recordError(order.id, `${result.status} ${result.error}`, delay);
+  if (RETRY_BRIEFLY_ERRORS.has(result.error) && !waitedTooLong(order)) {
+    return recordError(order.id, `${result.status} ${result.error}`, RETRY_DELAY_MINUTES);
+  }
+
+  // Unknown error, or a retryable one that's gone on too long — stop and flag it.
+  await markFailed(order.id, `${result.status} ${result.error}`);
+  return notifyRefundNeeded(order, result.error);
 }
 
 async function checkDelivery(order) {
   const status = await getDeliveryStatus(order.datasika_order_id);
-  if (status === "delivered") await markDelivered(order.id);
-  else if (status === "failed" || status === "refunded") await markFailed(order.id, `datasika_${status}`);
+  if (status === "delivered") {
+    await markDelivered(order.id);
+  } else if (status === "failed" || status === "refunded") {
+    await markFailed(order.id, `datasika_${status}`);
+    await notifyRefundNeeded(order, `datasika_${status}`);
+  }
 }
 
 export async function refreshOrder(order) {
