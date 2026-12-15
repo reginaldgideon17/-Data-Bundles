@@ -3,9 +3,10 @@ import { refreshOrder } from "../services/fulfilment.js"
 import { normalizePhone } from "../utils/phone.js";
 import { newReference } from "../utils/reference.js";
 import { checkEligibility } from "../services/datasika.js";
+import { detectNetwork } from "../utils/network.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
-import { detectNetwork } from "../utils/network.js";
+
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,7 +23,12 @@ export async function createOrder(req, res) {
       return res.status(400).json({ message: "Invalid bundle." });
     }
 
-      // Catch an obvious network mismatch before even asking Data Sika —
+    const bundle = await getBundleById(bundle_id);
+    if (!bundle) {
+      return res.status(404).json({ message: "That bundle isn't available." });
+    }
+
+    // Catch an obvious network mismatch before even asking Data Sika —
     // e.g. customer picked an MTN bundle but typed a Telecel/AirtelTigo number.
     const detected = detectNetwork(msisdn);
     if (detected && detected !== bundle.network) {
