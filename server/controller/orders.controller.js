@@ -5,7 +5,7 @@ import { newReference } from "../utils/reference.js";
 import { checkEligibility } from "../services/datasika.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
-
+import { detectNetwork } from "../utils/network.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,10 +22,15 @@ export async function createOrder(req, res) {
       return res.status(400).json({ message: "Invalid bundle." });
     }
 
-    const bundle = await getBundleById(bundle_id);
-    if (!bundle) {
-      return res.status(404).json({ message: "That bundle isn't available." });
+      // Catch an obvious network mismatch before even asking Data Sika —
+    // e.g. customer picked an MTN bundle but typed a Telecel/AirtelTigo number.
+    const detected = detectNetwork(msisdn);
+    if (detected && detected !== bundle.network) {
+      return res.status(422).json({
+        message: `That number looks like a ${detected} number, not ${bundle.network}. Please choose a ${detected} bundle instead, or double check the number.`,
+      });
     }
+
     // MTN numbers Data Sika can't serve yet must be stopped BEFORE payment
     if (bundle.network === "MTN") {
       const check = await checkEligibility(msisdn);

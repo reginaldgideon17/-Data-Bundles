@@ -30,15 +30,30 @@ export async function buyBundle({ productId, recipient, idempotencyKey }) {
 export async function checkEligibility(recipient) {
   if (MOCK) return { ok: true, canOrder: true };
 
-  try {
+  const attempt = async () => {
     const res = await fetch(
       `${BASE_URL}/api-eligibility?recipient=${encodeURIComponent(recipient)}&service=data_bundles`,
       { headers: authHeader() }
     );
     const body = await res.json().catch(() => null);
+    console.log("Data Sika eligibility check:", recipient, res.status, JSON.stringify(body));
+    return { res, body };
+  };
+
+  try {
+    let { res, body } = await attempt();
+
+    // One short retry if the call itself failed to respond usefully —
+    // this is for a flaky/slow API response, not a genuine "not eligible" result.
+    if (!res.ok || !body) {
+      await new Promise((r) => setTimeout(r, 1000));
+      ({ res, body } = await attempt());
+    }
+
     if (!res.ok || !body) return { ok: false };
-    return { ok: true, canOrder: body.can_order_now === true };
-  } catch {
+    return { ok: true, canOrder: body.can_order_now === true, raw: body };
+  } catch (err) {
+    console.error("Eligibility check threw:", err.message);
     return { ok: false };
   }
 }
