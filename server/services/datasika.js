@@ -84,7 +84,10 @@ export async function getWalletInfo() {
 // Texts the admin's own phone when a paid order needs attention (refund, etc.)
 export async function sendAdminSms(message) {
   const phone = (process.env.ADMIN_PHONE ?? "").trim();
-  if (!phone) return;
+  if (!phone) {
+    console.warn("ADMIN_PHONE is not set — skipping admin SMS.");
+    return;
+  }
 
   if (MOCK) {
     console.log("[mock SMS] would text admin:", message);
@@ -92,7 +95,7 @@ export async function sendAdminSms(message) {
   }
 
   try {
-    await fetch(`${BASE_URL}/api-send-sms`, {
+    const res = await fetch(`${BASE_URL}/api-send-sms`, {
       method: "POST",
       headers: {
         ...authHeader(),
@@ -101,8 +104,14 @@ export async function sendAdminSms(message) {
       },
       body: JSON.stringify({ to: phone, message: message.slice(0, 450) }),
     });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      console.error("Admin SMS rejected:", res.status, JSON.stringify(body));
+    } else {
+      console.log("Admin SMS sent:", JSON.stringify(body));
+    }
   } catch (err) {
-    console.error("Failed to send admin SMS:", err.message);
+    console.error("Failed to send admin SMS (network error):", err.message);
   }
 }
 
