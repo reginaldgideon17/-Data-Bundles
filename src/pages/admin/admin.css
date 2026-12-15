@@ -1896,3 +1896,8 @@
     padding: 0 7px;
   }
 }
+.admin-order-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}

@@ -6,6 +6,7 @@ function AdminOrders() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [busyRef, setBusyRef] = useState(null); // which order is mid-action, so we can disable its buttons
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -25,6 +26,7 @@ function AdminOrders() {
   useEffect(() => { load(); }, [load]);
 
   async function handleRefund(reference) {
+    setBusyRef(reference);
     try {
       await adminPost(`/api/admin/orders/${reference}/refund`);
       setOrders((prev) =>
@@ -32,6 +34,29 @@ function AdminOrders() {
       );
     } catch (err) {
       alert(err.message);
+    } finally {
+      setBusyRef(null);
+    }
+  }
+
+  async function handleRetry(reference) {
+    setBusyRef(reference);
+    try {
+      const { order: updated } = await adminPost(`/api/admin/orders/${reference}/retry`);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.reference === reference
+            ? { ...o, status: updated.status, last_error: updated.last_error, refund_status: updated.refund_status }
+            : o
+        )
+      );
+      if (updated.status === "failed") {
+        alert(`Retry didn't go through: ${updated.last_error ?? "unknown error"}`);
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusyRef(null);
     }
   }
 
@@ -65,25 +90,37 @@ function AdminOrders() {
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o.reference}>
-                  <td>{o.reference}</td>
-                  <td>{o.network}</td>
-                  <td>{o.bundle_label}</td>
-                  <td>GH₵{o.amount}</td>
-                  <td>{o.phone}</td>
-                  <td><span className={`status-pill status-${o.status}`}>{o.status}</span></td>
-                  <td>
-                    {o.refund_status === "needed" ? (
-                      <button onClick={() => handleRefund(o.reference)}>Mark refunded</button>
-                    ) : (
-                      o.refund_status ?? "—"
-                    )}
-                  </td>
-                  <td>{o.last_error ?? "—"}</td>
-                  <td>{new Date(o.created_at).toLocaleString()}</td>
-                </tr>
-              ))}
+              {orders.map((o) => {
+                const isBusy = busyRef === o.reference;
+                return (
+                  <tr key={o.reference}>
+                    <td>{o.reference}</td>
+                    <td>{o.network}</td>
+                    <td>{o.bundle_label}</td>
+                    <td>GH₵{o.amount}</td>
+                    <td>{o.phone}</td>
+                    <td><span className={`status-pill status-${o.status}`}>{o.status}</span></td>
+                    <td>
+                      {o.status === "failed" && o.refund_status !== "refunded" ? (
+                        <div className="admin-order-actions">
+                          <button disabled={isBusy} onClick={() => handleRetry(o.reference)}>
+                            {isBusy ? "Working…" : "Retry delivery"}
+                          </button>
+                          {o.refund_status === "needed" && (
+                            <button disabled={isBusy} onClick={() => handleRefund(o.reference)}>
+                              {isBusy ? "Working…" : "Mark refunded"}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        o.refund_status ?? "—"
+                      )}
+                    </td>
+                    <td>{o.last_error ?? "—"}</td>
+                    <td>{new Date(o.created_at).toLocaleString()}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

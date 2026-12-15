@@ -13,7 +13,8 @@ export async function insertOrder({ reference, bundleId, network, bundleLabel, a
 export async function getOrderByReference(reference) {
   const { rows } = await pool.query(
     `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
-            datasika_product_id, datasika_order_id, next_attempt_at, paid_at
+            datasika_product_id, datasika_order_id, next_attempt_at, paid_at,
+            last_error, refund_status
      FROM orders WHERE reference = $1`,
     [reference]
   );
@@ -35,7 +36,7 @@ export async function markPaid(id, paidAmount) {
 export async function markDelivering(id, datasikaOrderId) {
   await pool.query(
     `UPDATE orders
-     SET status = 'delivering', datasika_order_id = $2, last_error = NULL, next_attempt_at = NULL
+     SET status = 'delivering', datasika_order_id = $2, last_error = NULL, next_attempt_at = NULL, refund_status = NULL
      WHERE id = $1 AND status = 'paid'`,
     [id, datasikaOrderId]
   );
@@ -178,6 +179,16 @@ export async function markOrderRefunded(reference) {
     `UPDATE orders SET refund_status = 'refunded'
      WHERE reference = $1 AND refund_status = 'needed'
      RETURNING reference, refund_status`,
+    [reference]
+  );
+  return rows[0] ?? null;
+}
+export async function retryOrder(reference) {
+  const { rows } = await pool.query(
+    `UPDATE orders
+     SET status = 'paid', last_error = NULL, next_attempt_at = NULL
+     WHERE reference = $1 AND status = 'failed' AND refund_status IS DISTINCT FROM 'refunded'
+     RETURNING id, reference, status`,
     [reference]
   );
   return rows[0] ?? null;

@@ -6,6 +6,8 @@ import { requireAdmin } from "../middleware/adminAuth.js";
 import { listRecentOrders, getAdminStats, markOrderRefunded } from "../models/orders.model.js";
 import { getAllBundlesAdmin, updateBundle } from "../models/bundles.model.js";
 import { getWalletInfo } from "../services/datasika.js";
+import { listRecentOrders, getAdminStats, markOrderRefunded, retryOrder, getOrderByReference } from "../models/orders.model.js";
+import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
 const loginLimiter = rateLimit({
@@ -120,5 +122,28 @@ router.post("/orders/:reference/refund", async (req, res) => {
     res.status(500).json({ message: "Could not mark order refunded." });
   }
 });
+router.post("/orders/:reference/retry", async (req, res) => {
+  try {
+    const reference = String(req.params.reference).trim().toUpperCase();
+    const reset = await retryOrder(reference);
+    if (!reset) {
+      return res.status(404).json({ message: "Order not found, not failed, or already marked refunded." });
+    }
 
+    let order = await getOrderByReference(reference);
+    order = await refreshOrder(order); // attempt delivery right now instead of waiting for the next reconcile cycle
+
+    res.json({
+      order: {
+        reference: order.reference,
+        status: order.status,
+        last_error: order.last_error,
+        refund_status: order.refund_status,
+      },
+    });
+  } catch (error) {
+    console.error("admin retry failed:", error.message);
+    res.status(500).json({ message: "Could not retry order." });
+  }
+});
 export default router;
