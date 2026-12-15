@@ -927,9 +927,9 @@
   place-items: center;
   padding: 36px 22px;
   background:
-    radial-gradient(ellipse at 12% 16%, #d7e8ff 0, transparent 33%),
-    radial-gradient(ellipse at 90% 86%, #d9e3ff 0, transparent 32%),
-    #f4f6fc;
+    radial-gradient(ellipse at 12% 16%, #dcebdc 0, transparent 33%),
+    radial-gradient(ellipse at 90% 86%, #e1ece0 0, transparent 32%),
+    #f7f8f2;
 }
 
 .admin-login-card {
@@ -951,7 +951,7 @@
   overflow: hidden;
   padding: 34px 38px 28px;
   color: #fff;
-  background: linear-gradient(145deg, #2538c9 0%, #3b50ee 55%, #6975ff 100%);
+  background: linear-gradient(145deg, #123b2b 0%, #28784f 55%, #4d9565 100%);
 }
 
 .admin-login-intro::before,
@@ -998,7 +998,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 12px;
-  color: #3734c3;
+  color: #123b2b;
   background: #fff;
   font: 800 17px Manrope, sans-serif;
 }
@@ -1007,7 +1007,7 @@
 .admin-brand small {
   display: block;
   margin-top: 4px;
-  color: #d7dcff;
+  color: #dceddf;
   font-size: 8px;
   font-weight: 600;
   letter-spacing: 1.15px;
@@ -1021,14 +1021,14 @@
 }
 
 .admin-login-kicker {
-  color: #807cf2;
+  color: #1b6545;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }
 
 .admin-login-intro .admin-login-kicker {
-  color: #d5d9ff;
+  color: #d5edd9;
 }
 
 .admin-login-copy h1 {
@@ -1040,7 +1040,7 @@
 .admin-login-copy p {
   max-width: 310px;
   margin: 0;
-  color: #e2e5ff;
+  color: #e2f0e5;
   font-size: 13px;
   line-height: 1.75;
 }
@@ -1054,7 +1054,7 @@
   border: 1px solid #ffffff35;
   border-radius: 14px;
   background: #ffffff17;
-  box-shadow: 0 15px 40px #18268c24;
+  box-shadow: 0 15px 40px #123b2b24;
   backdrop-filter: blur(8px);
 }
 
@@ -1066,7 +1066,7 @@
 }
 
 .admin-login-visual-top {
-  color: #eef0ff;
+  color: #eef7ef;
   font-size: 10px;
 }
 
@@ -1091,7 +1091,7 @@
 .admin-login-bars i {
   width: 10%;
   border-radius: 5px 5px 2px 2px;
-  background: linear-gradient(180deg, #fff 0%, #cbd1ff 100%);
+  background: linear-gradient(180deg, #fff 0%, #cbe0ce 100%);
 }
 
 .admin-login-bars i:nth-child(1) { height: 38%; }
@@ -1104,7 +1104,7 @@
 
 .admin-login-visual-bottom {
   padding-top: 11px;
-  color: #d8dcff;
+  color: #d8ecde;
   font-size: 9px;
 }
 
@@ -1117,7 +1117,7 @@
   position: relative;
   z-index: 1;
   margin: 19px 0 0;
-  color: #d9ddff;
+  color: #d9eedc;
   font-size: 9px;
 }
 
@@ -1162,8 +1162,8 @@
 }
 
 .admin-login-form input:focus {
-  border-color: #7772ef;
-  box-shadow: 0 0 0 3px #5148e814;
+  border-color: #39784c;
+  box-shadow: 0 0 0 3px #1b654514;
 }
 
 .admin-login-submit {
@@ -1173,12 +1173,12 @@
   padding: 0 15px;
   border-radius: 9px;
   color: #fff;
-  background: #5148e8;
+  background: #1b6545;
   font-size: 11px;
 }
 
 .admin-login-submit:hover {
-  background: #4239d3;
+  background: #123b2b;
 }
 
 .admin-login-help {
@@ -1191,8 +1191,8 @@
 
 .admin-app {
   min-height: 100vh;
-  color: #20243a;
-  background: #f6f7fb;
+  color: #1b2b21;
+  background: #f7f8f2;
 }
 
 .admin-app .admin-topbar {
@@ -1203,17 +1203,17 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(20px, 4vw, 54px);
-  border-bottom: 1px solid #e9ebf2;
+  border-bottom: 1px solid #e4e9e1;
   background: #fff;
 }
 
 .admin-app .admin-brand {
-  color: #20243a;
+  color: #1b2b21;
 }
 
 .admin-app .admin-brand-mark {
   color: #fff;
-  background: #5148e8;
+  background: #1b6545;
 }
 
 .admin-app .admin-brand small {
@@ -1324,18 +1324,18 @@
 }
 
 .admin-app .admin-nav-item:hover {
-  color: #34335d;
-  background: #f5f5fc;
+  color: #204a31;
+  background: #f4f7f2;
 }
 
 .admin-app .admin-nav-item.admin-nav-active {
-  color: #433bd0;
-  background: #efefff;
+  color: #204a31;
+  background: #eaf1e8;
   font-weight: 750;
 }
 
 .admin-app .admin-nav-item.admin-nav-active > span:first-child {
-  color: #5148e8;
+  color: #39784c;
 }
 
 .admin-app .admin-sidebar-bottom {
@@ -1447,10 +1447,10 @@
 }
 
 .admin-app .stat-card:first-child {
-  border-color: #5148e8;
+  border-color: #1b6545;
   color: #fff;
-  background: linear-gradient(140deg, #5549ef, #4138cf);
-  box-shadow: 0 10px 24px #5148e82b;
+  background: linear-gradient(140deg, #28784f, #123b2b);
+  box-shadow: 0 10px 24px #1b65452b;
 }
 
 .admin-app .stat-label {
@@ -1630,7 +1630,7 @@
 }
 
 .admin-app .admin-table td input[type="checkbox"] {
-  accent-color: #5148e8;
+  accent-color: #1b6545;
 }
 
 .admin-app .admin-table td button {
@@ -1639,7 +1639,7 @@
   border: 0;
   border-radius: 6px;
   color: #fff;
-  background: #5148e8;
+  background: #1b6545;
   font-size: 9px;
   font-weight: 700;
 }

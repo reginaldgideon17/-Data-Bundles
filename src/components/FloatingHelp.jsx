@@ -1,15 +1,15 @@
-import { BRAND_NAME, SUPPORT_EMAIL } from "../data/site.js";
+import { BRAND_NAME } from "../data/site.js";
 
 function FloatingHelp() {
   return (
     <a
       className="floating-help"
-      href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT_EMAIL)}`}
+      href="https://wa.me/+233263870837"
       target="_blank"
       rel="noreferrer"
-      aria-label={`Email ${BRAND_NAME} at ${SUPPORT_EMAIL}`}
+      aria-label={`Chat with ${BRAND_NAME} on WhatsApp`}
     >
-      <span aria-hidden="true">✉</span><span>Email us</span>
+      <span>✆</span><span className="help-label">Need help?</span>
     </a>
   );
 }

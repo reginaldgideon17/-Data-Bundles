@@ -56,11 +56,11 @@ function AdminDashboard() {
         <h2>Revenue, last 14 days</h2>
         <ResponsiveContainer width="100%" height={280}>
           <LineChart data={stats.daily}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e9edf5" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e4e9e1" />
             <XAxis dataKey="date" tickFormatter={(d) => d.slice(5)} fontSize={12} />
             <YAxis fontSize={12} />
             <Tooltip formatter={(value) => `GH₵${value}`} />
-            <Line type="monotone" dataKey="revenue" stroke="#5148e8" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+            <Line type="monotone" dataKey="revenue" stroke="#1b6545" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>

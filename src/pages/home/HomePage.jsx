@@ -21,22 +21,36 @@ function HomePage() {
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="signal-card">
-            <span className="signal-kicker">GOOD TO GO</span>
-            <span className="signal-bars"><i /><i /><i /><i /></span>
-            <strong>Stay<br />connected.</strong>
-            <div className="signal-meta"><span>Rae's Data Gh</span><span>●●●● 4G</span></div>
+          <div className="bundle-showcase-card">
+            <div className="showcase-topline">
+              <span className="showcase-mark">R</span>
+              <span>RAE'S DATA GH</span>
+              <i>READY TO CONNECT</i>
+            </div>
+            <div className="showcase-copy">
+              <span>GOOD DATA. GOOD DAYS.</span>
+              <strong>Find your<br />next bundle.</strong>
+            </div>
+            <div className="showcase-networks">
+              <span className="showcase-network showcase-mtn">MTN</span>
+              <span className="showcase-network showcase-telecel">Telecel</span>
+              <span className="showcase-network showcase-tigo">AT</span>
+            </div>
+            <div className="showcase-bottom">
+              <span>3 networks</span>
+              <span>Fast, secure checkout <b>↗</b></span>
+            </div>
           </div>
-          <span className="art-spark spark-one">✳</span><span className="art-spark spark-two">✳</span>
-          <span className="art-caption">Fast. Fair. For everyone.</span>
         </div>
       </section>
 
       <section className="networks-section section-wrap" id="networks">
         <div className="section-heading">
-          <div><span className="eyebrow">PICK YOUR CONNECTION</span><h2>One tap closer to online.</h2></div>
-          <p>Browse plans from your network and choose what works for you.</p>
+          <div className="storefront-heading">
+            <span className="storefront-heading-icon" aria-hidden="true">⌁</span>
+            <div><h2>Data bundles</h2><p>Tap a network to choose a bundle</p></div>
+          </div>
+          <p>Clear prices, secure checkout, and delivery to your phone.</p>
         </div>
         <div className="network-grid">
           {networks.map((network) => <NetworkCard key={network.key} network={network} />)}
