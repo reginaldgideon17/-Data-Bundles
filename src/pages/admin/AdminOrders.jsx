@@ -4,15 +4,19 @@ import { adminFetch, adminPost } from "../../lib/adminApi.js";
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busyRef, setBusyRef] = useState(null); // which order is mid-action, so we can disable its buttons
+  const [busyRef, setBusyRef] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const query = status ? `?status=${encodeURIComponent(status)}` : "";
+      const params = new URLSearchParams();
+      if (status) params.set("status", status);
+      if (search.trim()) params.set("search", search.trim());
+      const query = params.toString() ? `?${params.toString()}` : "";
       const data = await adminFetch(`/api/admin/orders${query}`);
       setOrders(data.orders);
     } catch (err) {
@@ -21,9 +25,13 @@ function AdminOrders() {
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [status, search]);
 
-  useEffect(() => { load(); }, [load]);
+  // Debounce the search box so we don't fire a request on every keystroke
+  useEffect(() => {
+    const id = setTimeout(load, 350);
+    return () => clearTimeout(id);
+  }, [load]);
 
   async function handleRefund(reference) {
     setBusyRef(reference);
@@ -62,7 +70,7 @@ function AdminOrders() {
 
   return (
     <>
-      <div className="form-stack admin-orders-filter">
+      <div className="admin-orders-filter admin-orders-filter-row">
         <label>
           Filter by status
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -74,6 +82,15 @@ function AdminOrders() {
             <option value="failed">Failed</option>
             <option value="abandoned">Abandoned</option>
           </select>
+        </label>
+        <label>
+          Search by reference or phone
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="RD-8CR7JML4 or 0544..."
+          />
         </label>
       </div>
 
@@ -121,6 +138,13 @@ function AdminOrders() {
                   </tr>
                 );
               })}
+              {orders.length === 0 && (
+                <tr>
+                  <td colSpan={9} style={{ textAlign: "center", padding: "1.5rem" }}>
+                    No orders match.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

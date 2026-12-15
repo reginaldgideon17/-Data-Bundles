@@ -1901,3 +1901,14 @@
   flex-direction: column;
   gap: 0.35rem;
 }
+.admin-orders-filter-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.admin-orders-filter-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}

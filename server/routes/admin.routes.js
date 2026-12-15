@@ -102,8 +102,8 @@ router.get("/ping", (req, res) => res.json({ ok: true }));
 
 router.get("/orders", async (req, res) => {
   try {
-    const { status, limit } = req.query;
-    const orders = await listRecentOrders({ status, limit });
+    const { status, search, limit } = req.query;
+    const orders = await listRecentOrders({ status, search, limit });
     res.json({ orders });
   } catch (error) {
     console.error("admin listOrders failed:", error.message);

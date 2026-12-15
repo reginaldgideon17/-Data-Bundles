@@ -97,13 +97,18 @@ export async function abandonOldOrders() {
   return rowCount;
 }
 
-export async function listRecentOrders({ status, limit = 50 } = {}) {
+export async function listRecentOrders({ status, search, limit = 50 } = {}) {
   const conditions = [];
   const values = [];
 
   if (status) {
     values.push(status);
     conditions.push(`status = $${values.length}`);
+  }
+
+  if (search) {
+    values.push(`%${search.trim()}%`);
+    conditions.push(`(reference ILIKE $${values.length} OR phone ILIKE $${values.length})`);
   }
 
   values.push(Math.min(Number(limit) || 50, 200)); // never return more than 200
