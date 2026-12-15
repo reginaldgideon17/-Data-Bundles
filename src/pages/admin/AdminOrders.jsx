@@ -103,7 +103,7 @@ function AdminOrders() {
             <thead>
               <tr>
                 <th>Reference</th><th>Network</th><th>Bundle</th><th>Amount</th>
-                <th>Phone</th><th>Status</th><th>Refund</th><th>Error</th><th>Created</th>
+                <th>Phone</th><th>Status</th><th>Provider</th><th>Refund</th><th>Error</th><th>Created</th>
               </tr>
             </thead>
             <tbody>
@@ -117,6 +117,7 @@ function AdminOrders() {
                     <td>GH₵{o.amount}</td>
                     <td>{o.phone}</td>
                     <td><span className={`status-pill status-${o.status}`}>{o.status}</span></td>
+                    <td>{o.provider === "datamart" ? "DataMart" : "Data Sika"}</td>
                     <td>
                       {o.status === "failed" && o.refund_status !== "refunded" ? (
                         <div className="admin-order-actions">
@@ -140,7 +141,7 @@ function AdminOrders() {
               })}
               {orders.length === 0 && (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: "center", padding: "1.5rem" }}>
+                  <td colSpan={10} style={{ textAlign: "center", padding: "1.5rem" }}>
                     No orders match.
                   </td>
                 </tr>
