@@ -51,11 +51,12 @@ export async function createOrder(req, res) {
     }
     const cleanName = typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null;
 
-    const order = await insertOrder({
+     const order = await insertOrder({
       reference: newReference(),
       bundleId: bundle.id,
       network: bundle.network,
       bundleLabel: bundle.size_label,
+      bundleSizeGb: bundle.size_gb,
       amount: bundle.price,
       phone: msisdn,
       name: cleanName,

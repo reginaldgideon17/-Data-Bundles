@@ -1,6 +1,11 @@
 import { verifyTransaction } from "./paystack.js";
 import { buyBundle, getDeliveryStatus, sendAdminSms } from "./datasika.js";
 import {
+  buyBundle as datamartBuyBundle,
+  getOrderStatus as datamartGetOrderStatus,
+  verifyNumber as datamartVerifyNumber,
+} from "./datamart.js";
+import {
   getOrderByReference, markPaid, markDelivering, markDelivered, markFailed, recordError,
 } from "../models/orders.model.js";
 
@@ -46,6 +51,30 @@ async function confirmPayment(order) {
   await markPaid(order.id, tx.amount / 100);
 }
 
+// Tried only after Data Sika has given up on this order. Returns { ok, orderId } or { ok: false, error }.
+async function attemptDataMartFallback(order) {
+  if (!order.bundle_size_gb) {
+    return { ok: false, error: "no_datamart_mapping" };
+  }
+
+  if (order.network === "MTN") {
+    const verify = await datamartVerifyNumber(order.phone);
+    if (verify.ok && verify.servable === false) {
+      return {
+        ok: false,
+        error: verify.recommendation === "activate_first" ? "datamart_activate_first" : "datamart_not_servable",
+      };
+    }
+  }
+
+  return datamartBuyBundle({
+    network: order.network,
+    capacityGb: order.bundle_size_gb,
+    phone: order.phone,
+    idempotencyKey: `${order.reference}-dm`,
+  });
+}
+
 async function deliver(order) {
   if (order.next_attempt_at && new Date(order.next_attempt_at) > new Date()) return;
 
@@ -55,29 +84,43 @@ async function deliver(order) {
     idempotencyKey: order.reference,
   });
 
-  if (result.ok) return markDelivering(order.id, result.orderId);
-
-  if (IMMEDIATE_FAIL_ERRORS.has(result.error)) {
-    await markFailed(order.id, result.error);
-    return notifyRefundNeeded(order, result.error);
-  }
+  if (result.ok) return markDelivering(order.id, { provider: "datasika", orderId: result.orderId });
 
   if (RETRY_BRIEFLY_ERRORS.has(result.error) && !waitedTooLong(order)) {
     return recordError(order.id, `${result.status} ${result.error}`, RETRY_DELAY_MINUTES);
   }
 
-  // Unknown error, or a retryable one that's gone on too long — stop and flag it.
-  await markFailed(order.id, `${result.status} ${result.error}`);
-  return notifyRefundNeeded(order, result.error);
+  // Data Sika is done with this order (an immediate-fail reason, or a retryable one
+  // that's dragged on too long). Try DataMart before giving up entirely.
+  const fallback = await attemptDataMartFallback(order);
+  if (fallback.ok) {
+    return markDelivering(order.id, { provider: "datamart", orderId: fallback.orderId });
+  }
+
+  const reason = `datasika_${result.error} / datamart_${fallback.error}`;
+  await markFailed(order.id, reason);
+  return notifyRefundNeeded(order, reason);
 }
 
 async function checkDelivery(order) {
-  const status = await getDeliveryStatus(order.datasika_order_id);
-  if (status === "delivered") {
+  let status;
+  try {
+    status = order.provider === "datamart"
+      ? await datamartGetOrderStatus(order.datamart_order_id)
+      : await getDeliveryStatus(order.datasika_order_id);
+  } catch (err) {
+    console.error("Delivery status check failed:", order.reference, err.message);
+    return;
+  }
+
+  const delivered = status === "delivered" || status === "completed";
+  const failed = status === "failed" || status === "refunded";
+
+  if (delivered) {
     await markDelivered(order.id);
-  } else if (status === "failed" || status === "refunded") {
-    await markFailed(order.id, `datasika_${status}`);
-    await notifyRefundNeeded(order, `datasika_${status}`);
+  } else if (failed) {
+    await markFailed(order.id, `${order.provider}_${status}`);
+    await notifyRefundNeeded(order, `${order.provider}_${status}`);
   }
 }
 
@@ -92,7 +135,7 @@ export async function refreshOrder(order) {
     await deliver(current);
     current = await getOrderByReference(current.reference);
   }
-  if (current.status === "delivering" && current.datasika_order_id) {
+  if (current.status === "delivering" && (current.datasika_order_id || current.datamart_order_id)) {
     await checkDelivery(current);
     current = await getOrderByReference(current.reference);
   }

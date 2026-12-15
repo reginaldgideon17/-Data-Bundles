@@ -1,19 +1,19 @@
 import pool from "../config/db.js";
 
-export async function insertOrder({ reference, bundleId, network, bundleLabel, amount, phone, name, datasikaProductId }) {
+export async function insertOrder({ reference, bundleId, network, bundleLabel, bundleSizeGb, amount, phone, name, datasikaProductId }) {
   const { rows } = await pool.query(
-    `INSERT INTO orders (reference, bundle_id, network, bundle_label, amount, phone, customer_name, datasika_product_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO orders (reference, bundle_id, network, bundle_label, bundle_size_gb, amount, phone, customer_name, datasika_product_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id, reference, status, created_at`,
-    [reference, bundleId, network, bundleLabel, amount, phone, name, datasikaProductId]
+    [reference, bundleId, network, bundleLabel, bundleSizeGb ?? null, amount, phone, name, datasikaProductId]
   );
   return rows[0];
 }
 
 export async function getOrderByReference(reference) {
   const { rows } = await pool.query(
-    `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
-            datasika_product_id, datasika_order_id, next_attempt_at, paid_at,
+    `SELECT id, reference, network, bundle_label, bundle_size_gb, amount, phone, status, created_at,
+            datasika_product_id, datasika_order_id, datamart_order_id, provider, next_attempt_at, paid_at,
             last_error, refund_status
      FROM orders WHERE reference = $1`,
     [reference]
@@ -33,12 +33,14 @@ export async function markPaid(id, paidAmount) {
   return rows[0] ?? null;
 }
 
-export async function markDelivering(id, datasikaOrderId) {
+export async function markDelivering(id, { provider, orderId }) {
+  const column = provider === "datamart" ? "datamart_order_id" : "datasika_order_id";
   await pool.query(
     `UPDATE orders
-     SET status = 'delivering', datasika_order_id = $2, last_error = NULL, next_attempt_at = NULL, refund_status = NULL
+     SET status = 'delivering', provider = $2, ${column} = $3,
+         last_error = NULL, next_attempt_at = NULL, refund_status = NULL
      WHERE id = $1 AND status = 'paid'`,
-    [id, datasikaOrderId]
+    [id, provider, orderId]
   );
 }
 
@@ -76,8 +78,8 @@ export async function recordError(id, message, retryInMinutes = 0) {
 
 export async function listOpenOrders() {
   const { rows } = await pool.query(
-    `SELECT id, reference, network, bundle_label, amount, phone, status, created_at,
-            datasika_product_id, datasika_order_id, next_attempt_at, paid_at
+    `SELECT id, reference, network, bundle_label, bundle_size_gb, amount, phone, status, created_at,
+            datasika_product_id, datasika_order_id, datamart_order_id, provider, next_attempt_at, paid_at
      FROM orders
      WHERE status IN ('paid', 'delivering')
         OR (status = 'pending_payment'
@@ -111,13 +113,13 @@ export async function listRecentOrders({ status, search, limit = 50 } = {}) {
     conditions.push(`(reference ILIKE $${values.length} OR phone ILIKE $${values.length})`);
   }
 
-  values.push(Math.min(Number(limit) || 50, 200)); // never return more than 200
+  values.push(Math.min(Number(limit) || 50, 200));
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const { rows } = await pool.query(
-    `SELECT reference, network, bundle_label, amount, phone, status,
-            datasika_order_id, last_error, refund_status,
+    `SELECT reference, network, bundle_label, amount, phone, status, provider,
+            datasika_order_id, datamart_order_id, last_error, refund_status,
             created_at, paid_at, delivered_at
      FROM orders
      ${where}
@@ -188,6 +190,7 @@ export async function markOrderRefunded(reference) {
   );
   return rows[0] ?? null;
 }
+
 export async function retryOrder(reference) {
   const { rows } = await pool.query(
     `UPDATE orders
