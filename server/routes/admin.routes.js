@@ -9,6 +9,7 @@ import { getWalletInfo } from "../services/datasika.js";
 import { listRecentOrders, getAdminStats, markOrderRefunded, retryOrder, getOrderByReference } from "../models/orders.model.js";
 import { getBalance as getDataMartBalance, getPackages } from "../services/datamart.js";
 import { listOrdersForExport } from "../models/orders.model.js";
+import { getPasswordHash, savePasswordHash } from "../services/adminPassword.js";
 import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
@@ -24,7 +25,10 @@ const loginLimiter = rateLimit({
 router.post("/login", loginLimiter, async (req, res) => {
   const { email, password } = req.body ?? {};
   const expectedEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
-  const hash = process.env.ADMIN_PASSWORD_HASH ?? "";
+  const hash = await getPasswordHash().catch((error) => {
+    console.error("admin login failed:", error.message);
+    return "";
+  });
   const secret = (process.env.JWT_SECRET ?? "").trim();
 
   if (!expectedEmail || !hash || secret.length < 32) {
@@ -42,7 +46,7 @@ router.post("/login", loginLimiter, async (req, res) => {
     return res.status(401).json({ message: "Invalid email or password." });
   }
 
-  const token = jwt.sign({ sub: "admin" }, secret, { expiresIn: "12h" });
+  const token = jwt.sign({ sub: "admin" }, secret + hash, { expiresIn: "12h" });
   res.json({ token });
 });
 
@@ -121,6 +125,24 @@ router.post("/datamart-import", async (req, res) => {
   }
 });
 
+router.post("/password", loginLimiter, async (req, res) => {
+  try {
+    const { current, next } = req.body ?? {};
+    if (typeof current !== "string" || typeof next !== "string" || next.length < 10 || Buffer.byteLength(next) > 72) {
+      return res.status(400).json({ message: "The new password needs 10 to 72 characters." });
+    }
+    // 400, not 401: a 401 would sign you out of the page.
+    if (!(await bcrypt.compare(current, await getPasswordHash()))) {
+      return res.status(400).json({ message: "Your current password is wrong." });
+    }
+    await savePasswordHash(await bcrypt.hash(next, 12));
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("admin password change failed:", error.message);
+    res.status(500).json({ message: "Could not change the password. Did you run admin-settings.sql?" });
+  }
+});
+
 router.get("/ping", (req, res) => res.json({ ok: true }));
 
 router.get("/orders", async (req, res) => {
@@ -147,7 +169,7 @@ router.get("/orders-export", async (req, res) => {
     const rows = await listOrdersForExport(date(req.query.from), date(req.query.to));
     const headings = ["reference", "created_at", "paid_at", "delivered_at", "network", "bundle_label", "phone",
       "customer_name", "amount", "paid_amount", "status", "provider", "datasika_order_id", "datamart_order_id",
-      "refund_status", "last_error"];
+      "refund_status", "refunded_at", "refunded_by", "refund_note", "last_error"];
     const lines = [headings, ...rows.map((row) => headings.map((key) => row[key]))];
     res.type("text/csv").send(lines.map((line) => line.map(csvCell).join(",")).join("\r\n"));
   } catch (error) {
@@ -159,7 +181,8 @@ router.get("/orders-export", async (req, res) => {
 router.post("/orders/:reference/refund", async (req, res) => {
   try {
     const reference = String(req.params.reference).trim().toUpperCase();
-    const updated = await markOrderRefunded(reference);
+    const note = String(req.body?.note ?? "").trim().slice(0, 200) || null;
+    const updated = await markOrderRefunded(reference, (process.env.ADMIN_EMAIL ?? "admin").trim(), note);
     if (!updated) return res.status(404).json({ message: "Order not found or doesn't need a refund." });
     res.json({ order: updated });
   } catch (error) {

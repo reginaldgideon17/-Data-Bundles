@@ -55,12 +55,13 @@ function AdminOrders() {
   }, [load]);
 
   async function handleRefund(reference) {
+    // Cancel closes without marking anything.
+    const note = window.prompt(`Mark ${reference} as refunded? Add a note (how you paid them back):`, "");
+    if (note === null) return;
     setBusyRef(reference);
     try {
-      await adminPost(`/api/admin/orders/${reference}/refund`);
-      setOrders((prev) =>
-        prev.map((o) => (o.reference === reference ? { ...o, refund_status: "refunded" } : o))
-      );
+      const { order: saved } = await adminPost(`/api/admin/orders/${reference}/refund`, { note });
+      setOrders((prev) => prev.map((o) => (o.reference === reference ? { ...o, ...saved } : o)));
     } catch (err) {
       alert(err.message);
     } finally {
@@ -143,7 +144,13 @@ function AdminOrders() {
                     <div><dt>Ordered</dt><dd>{new Date(o.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
                   </dl>
                   {o.last_error && <div className="al-note">{o.last_error.replaceAll("_", " ")}</div>}
-                  {o.refund_status === "refunded" && <span className="al-muted">Refunded</span>}
+                  {o.refund_status === "refunded" && (
+                    <span className="al-muted">
+                      Refunded{o.refunded_at && ` ${new Date(o.refunded_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`}
+                      {o.refunded_by && ` by ${o.refunded_by}`}
+                      {o.refund_note && ` · ${o.refund_note}`}
+                    </span>
+                  )}
                   {o.status === "failed" && o.refund_status !== "refunded" && (
                     <div className="al-bar">
                       <button className="al-btn" disabled={isBusy} onClick={() => handleRetry(o.reference)}>

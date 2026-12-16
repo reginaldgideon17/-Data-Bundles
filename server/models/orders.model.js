@@ -120,7 +120,7 @@ export async function listRecentOrders({ status, search, limit = 50 } = {}) {
   const { rows } = await pool.query(
     `SELECT reference, network, bundle_label, amount, phone, status, provider,
             datasika_order_id, datamart_order_id, last_error, refund_status,
-            created_at, paid_at, delivered_at
+            refunded_at, refunded_by, refund_note, created_at, paid_at, delivered_at
      FROM orders
      ${where}
      ORDER BY created_at DESC
@@ -181,12 +181,12 @@ export async function getAdminStats() {
   };
 }
 
-export async function markOrderRefunded(reference) {
+export async function markOrderRefunded(reference, by, note) {
   const { rows } = await pool.query(
-    `UPDATE orders SET refund_status = 'refunded'
+    `UPDATE orders SET refund_status = 'refunded', refunded_at = now(), refunded_by = $2, refund_note = $3
      WHERE reference = $1 AND refund_status = 'needed'
-     RETURNING reference, refund_status`,
-    [reference]
+     RETURNING reference, refund_status, refunded_at, refunded_by, refund_note`,
+    [reference, by, note]
   );
   return rows[0] ?? null;
 }
@@ -206,7 +206,7 @@ export async function retryOrder(reference) {
 export async function listOrdersForExport(from, to) {
   const { rows } = await pool.query(
     `SELECT reference, created_at, paid_at, delivered_at, network, bundle_label, phone, customer_name,
-            amount, paid_amount, status, provider, datasika_order_id, datamart_order_id, refund_status, last_error
+            amount, paid_amount, status, provider, datasika_order_id, datamart_order_id, refund_status, refunded_at, refunded_by, refund_note, last_error
      FROM orders
      WHERE ($1::date IS NULL OR created_at >= $1::date)
        AND ($2::date IS NULL OR created_at < $2::date + 1)
