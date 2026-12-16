@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { adminFetch, adminPost } from "../../lib/adminApi.js";
+import { adminFetch, adminPost, adminDownload } from "../../lib/adminApi.js";
 import "./admin-lists.css";
 
 const STATUSES = [
@@ -15,6 +15,20 @@ function AdminOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyRef, setBusyRef] = useState(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  async function handleExport() {
+    try {
+      const params = new URLSearchParams();
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      await adminDownload(`/api/admin/orders-export?${params}`, `orders-${from || "start"}-to-${to || "today"}.csv`);
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED") window.location.reload();
+      else alert(err.message);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,6 +103,12 @@ function AdminOrders() {
         <input className="al-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Search reference or phone number" aria-label="Search by reference or phone" />
         <button className="al-btn al-ghost" onClick={load} disabled={loading}>Refresh</button>
+      </div>
+
+      <div className="al-bar">
+        <label className="al-date">From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="al-date">To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <button className="al-btn al-ghost" onClick={handleExport}>Download CSV</button>
       </div>
 
       {loading && <p>Loading…</p>}

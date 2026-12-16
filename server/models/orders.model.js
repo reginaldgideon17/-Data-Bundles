@@ -201,3 +201,17 @@ export async function retryOrder(reference) {
   );
   return rows[0] ?? null;
 }
+
+// Every order between two dates (inclusive), with no screen limit. Ghana time is UTC.
+export async function listOrdersForExport(from, to) {
+  const { rows } = await pool.query(
+    `SELECT reference, created_at, paid_at, delivered_at, network, bundle_label, phone, customer_name,
+            amount, paid_amount, status, provider, datasika_order_id, datamart_order_id, refund_status, last_error
+     FROM orders
+     WHERE ($1::date IS NULL OR created_at >= $1::date)
+       AND ($2::date IS NULL OR created_at < $2::date + 1)
+     ORDER BY created_at`,
+    [from, to]
+  );
+  return rows;
+}

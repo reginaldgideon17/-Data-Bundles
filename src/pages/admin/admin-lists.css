@@ -29,3 +29,5 @@
 .al-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .admin-app .al-check input { width: 20px; height: 20px; accent-color: #1b6545; }
 .al-note { padding: 10px 12px; border-radius: 10px; background: #fbe4e4; color: #8f2626; font-size: 12px; }
+.al-date { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.admin-app .al-date input { height: 38px; padding: 0 8px; border: 1px solid #dfe6dc; border-radius: 10px; background: #fff; font-size: 14px; }

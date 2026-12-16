@@ -8,6 +8,7 @@ import { getAllBundlesAdmin, updateBundle, saveDataMartOffers } from "../models/
 import { getWalletInfo } from "../services/datasika.js";
 import { listRecentOrders, getAdminStats, markOrderRefunded, retryOrder, getOrderByReference } from "../models/orders.model.js";
 import { getBalance as getDataMartBalance, getPackages } from "../services/datamart.js";
+import { listOrdersForExport } from "../models/orders.model.js";
 import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
@@ -130,6 +131,28 @@ router.get("/orders", async (req, res) => {
   } catch (error) {
     console.error("admin listOrders failed:", error.message);
     res.status(500).json({ message: "Could not load orders." });
+  }
+});
+
+function csvCell(value) {
+  let text = value instanceof Date ? value.toISOString() : String(value ?? "");
+  // Stop a customer's "name" from running as a formula when the file is opened in Excel.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+router.get("/orders-export", async (req, res) => {
+  try {
+    const date = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value : null);
+    const rows = await listOrdersForExport(date(req.query.from), date(req.query.to));
+    const headings = ["reference", "created_at", "paid_at", "delivered_at", "network", "bundle_label", "phone",
+      "customer_name", "amount", "paid_amount", "status", "provider", "datasika_order_id", "datamart_order_id",
+      "refund_status", "last_error"];
+    const lines = [headings, ...rows.map((row) => headings.map((key) => row[key]))];
+    res.type("text/csv").send(lines.map((line) => line.map(csvCell).join(",")).join("\r\n"));
+  } catch (error) {
+    console.error("admin export failed:", error.message);
+    res.status(500).json({ message: "Could not export orders." });
   }
 });
 

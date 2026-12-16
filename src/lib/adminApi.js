@@ -68,3 +68,17 @@ export async function adminPost(path, body = {}) {
   if (!res.ok) throw new Error(resBody?.message || "Request failed");
   return resBody;
 }
+
+export async function adminDownload(path, filename) {
+  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${getAdminToken()}` } });
+  if (res.status === 401) {
+    clearAdminToken();
+    throw new Error("UNAUTHORIZED");
+  }
+  if (!res.ok) throw new Error("Could not download the file.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
