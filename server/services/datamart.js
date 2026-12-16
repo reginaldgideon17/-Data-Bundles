@@ -124,7 +124,8 @@ export async function getPackages(network) {
   const offers = list
     .filter((p) => p.inStock !== false)
     .map((p) => ({ sizeGb: Number(p.capacity), cost: Number(p.price) }))
-    .filter((p) => p.sizeGb > 0 && p.cost > 0);
+    // DataMart has sent junk prices (e.g. 5e+31). Skip anything impossible so one bad row can't stop the import.
+    .filter((p) => p.sizeGb > 0 && p.cost > 0 && p.cost < 10000);
 
   if (list.length && !offers.length) {
     throw new Error(`${network}: couldn't read DataMart's packages ${JSON.stringify(list[0]).slice(0, 200)}`);
