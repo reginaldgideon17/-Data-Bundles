@@ -12,10 +12,15 @@ function headers(extra = {}) {
 
 // MTN-only, non-charging pre-check. Tells us if DataMart thinks the number is servable,
 // and if not, a concrete recommendation ("sell_any" vs "activate_first").
+//
+// Returns:
+//   { ok: true, servable, recommendation, message }           — a real answer
+//   { ok: false, busy: true,  reason }                        — couldn't check, NOT a refusal
+//   { ok: false, busy: false, reason }                        — some other failure
 export async function verifyNumber(phone) {
   if (MOCK) return { ok: true, servable: true };
 
-  try {
+  const attempt = async () => {
     const res = await fetch(`${BASE_URL}/verify-number`, {
       method: "POST",
       headers: headers(),
@@ -23,10 +28,28 @@ export async function verifyNumber(phone) {
     });
     const body = await res.json().catch(() => null);
     console.log("DataMart verify-number:", phone, res.status, JSON.stringify(body));
+    return { res, body };
+  };
 
-    // Rate-limited or temporarily down — treat as "couldn't check", not "not servable".
-    if (res.status === 429 || res.status === 503 || !res.ok || !body?.data) {
-      return { ok: false };
+  try {
+    let { res, body } = await attempt();
+
+    // DataMart's own docs: a 503 here means their probe is temporarily overloaded —
+    // just retry. One short retry is usually enough to clear it.
+    if (res.status === 503) {
+      await new Promise((r) => setTimeout(r, 1500));
+      ({ res, body } = await attempt());
+    }
+
+    if (res.status === 429) {
+      // Genuine rate limit (2 real checks/min per key) — retrying instantly won't help.
+      return { ok: false, busy: true, reason: "rate_limited" };
+    }
+    if (res.status === 503) {
+      return { ok: false, busy: true, reason: "probe_overloaded" };
+    }
+    if (!res.ok || !body?.data) {
+      return { ok: false, busy: false, reason: `http_${res.status}` };
     }
 
     return {
@@ -37,7 +60,7 @@ export async function verifyNumber(phone) {
     };
   } catch (err) {
     console.error("DataMart verify-number threw:", err.message);
-    return { ok: false };
+    return { ok: false, busy: true, reason: "network_error" };
   }
 }
 

@@ -42,10 +42,14 @@ export async function createOrder(req, res) {
     if (bundle.network === "MTN" && !bundle.datasika_product_id) {
       const verify = await verifyNumber(msisdn);
       if (!verify.ok) {
-        return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
+        return res.status(503).json({
+          message: verify.busy
+            ? "We couldn't check that number right now — our checker is busy. Please try again in a few minutes."
+            : "We couldn't check that number right now. Please try again in a minute.",
+        });
       }
       if (!verify.servable) {
-        return res.status(422).json({ message: "This MTN number can't receive data through us yet. Please try a different number." });
+        return res.status(422).json({ message: verify.message || "This MTN number can't receive data through us yet. Please try a different number." });
       }
     } else if (bundle.network === "MTN") {
       const check = await checkEligibility(msisdn);
@@ -55,11 +59,22 @@ export async function createOrder(req, res) {
       // Data Sika can't serve it: allow the order only if DataMart can, without selling at a loss.
       // Delivery then falls back to DataMart on its own.
       let dataMartCanServe = false;
+      let dataMartBusy = false;
       if (!check.canOrder && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
         const verify = await verifyNumber(msisdn);
-        dataMartCanServe = verify.ok && verify.servable;
+        if (verify.ok) {
+          dataMartCanServe = verify.servable;
+        } else if (verify.busy) {
+          dataMartBusy = true;
+        }
       }
       if (!check.canOrder && !dataMartCanServe) {
+        if (dataMartBusy) {
+          // We genuinely don't know yet — don't tell the customer the number is bad when it might not be.
+          return res.status(503).json({
+            message: "This number needs an extra check that's busy right now. Please try again in a few minutes.",
+          });
+        }
         return res.status(422).json({
           message: "This MTN number can't receive data through us yet. This often affects new or recently re-registered SIMs. Please try a different number.",
         });
