@@ -78,6 +78,16 @@ async function attemptDataMartFallback(order) {
 async function deliver(order) {
   if (order.next_attempt_at && new Date(order.next_attempt_at) > new Date()) return;
 
+  // Bundles only DataMart sells have no Data Sika product id, so go straight to DataMart.
+  if (!order.datasika_product_id) {
+    const direct = await attemptDataMartFallback(order);
+    if (direct.ok) {
+      return markDelivering(order.id, { provider: "datamart", orderId: direct.orderId });
+    }
+    await markFailed(order.id, `datamart_${direct.error}`);
+    return notifyRefundNeeded(order, `datamart_${direct.error}`);
+  }
+
   const result = await buyBundle({
     productId: order.datasika_product_id,
     recipient: order.phone,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { adminFetch, adminPatch } from "../../lib/adminApi.js";
+import { adminFetch, adminPatch, adminPost } from "../../lib/adminApi.js";
 
 function BundleRow({ bundle, onSaved }) {
   const [price, setPrice] = useState(bundle.price);
@@ -8,7 +8,11 @@ function BundleRow({ bundle, onSaved }) {
   const [error, setError] = useState("");
 
   const dirty = Number(price) !== bundle.price || active !== bundle.active;
-  const profit = bundle.cost !== null ? (Number(price) - bundle.cost).toFixed(2) : null;
+  const hasSika = Boolean(bundle.datasika_product_id);
+  const hasMart = bundle.datamart_cost !== null;
+  const source = hasSika && hasMart ? "Data Sika (DataMart backup)" : hasSika ? "Data Sika" : hasMart ? "DataMart" : "None";
+  const cost = hasSika ? bundle.cost : bundle.datamart_cost;
+  const profit = cost !== null ? (Number(price) - cost).toFixed(2) : null;
   const networkName = String(bundle.network);
   const networkKey = networkName.toLowerCase();
   const networkTone = networkKey.includes("mtn")
@@ -53,8 +57,13 @@ function BundleRow({ bundle, onSaved }) {
           style={{ width: "5rem" }}
         />
       </td>
-      <td>{bundle.cost !== null ? `GH₵${bundle.cost}` : "—"}</td>
-      <td>{profit !== null ? `GH₵${profit}` : "—"}</td>
+      <td>{source}</td>
+      <td>{hasSika && bundle.cost !== null ? `GH₵${bundle.cost}` : "—"}</td>
+      <td>{hasMart ? `GH₵${bundle.datamart_cost}` : "—"}</td>
+      <td>
+        {profit !== null ? `GH₵${profit}` : "—"}
+        {active && profit !== null && Number(profit) <= 0 && <div>Hidden: raise price</div>}
+      </td>
       <td>
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
       </td>
@@ -73,9 +82,29 @@ function AdminBundles() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  function loadBundles() {
+    return adminFetch("/api/admin/bundles").then((data) => setBundles(data.bundles));
+  }
+
+  async function importDataMart() {
+    setImporting(true);
+    setNotice("");
+    try {
+      const { summary } = await adminPost("/api/admin/datamart-import");
+      await loadBundles();
+      setNotice(summary);
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setImporting(false);
+    }
+  }
+
   useEffect(() => {
-    adminFetch("/api/admin/bundles")
-      .then((data) => setBundles(data.bundles))
+    loadBundles()
       .catch((err) => {
         if (err.message === "UNAUTHORIZED") window.location.reload();
         else setError("Could not load bundles.");
@@ -93,11 +122,18 @@ function AdminBundles() {
   if (error) return <p className="form-notice" role="alert">{error}</p>;
 
   return (
+    <>
+    <p>
+      <button disabled={importing} onClick={importDataMart}>
+        {importing ? "Importing…" : "Import DataMart offers"}
+      </button>{" "}
+      {notice && <span role="status">{notice}</span>}
+    </p>
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead>
           <tr>
-            <th>Network</th><th>Bundle</th><th>Price</th><th>Cost</th><th>Profit</th><th>Active</th><th></th>
+            <th>Network</th><th>Bundle</th><th>Price</th><th>Source</th><th>Data Sika cost</th><th>DataMart cost</th><th>Profit</th><th>Active</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -107,6 +143,7 @@ function AdminBundles() {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 

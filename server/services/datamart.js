@@ -89,15 +89,45 @@ export async function getOrderStatus(reference) {
   return String(body.data.orderStatus).toLowerCase();
 }
 
+// Read-only calls (balance, packages) cost nothing, so they run even when DELIVERY_MODE isn't "live".
 export async function getBalance() {
-  if (MOCK) return { ok: true, balance: 0, currency: "GHS" };
+  if (!API_KEY) return { ok: false, error: "DATAMART_API_KEY is not set." };
 
   try {
     const res = await fetch(`${BASE_URL}/balance`, { headers: headers() });
     const body = await res.json().catch(() => null);
-    if (!res.ok || typeof body?.data?.balance !== "number") return { ok: false };
-    return { ok: true, balance: body.data.balance, currency: body.data.currency ?? "GHS" };
-  } catch {
-    return { ok: false };
+    const balance = Number(body?.data?.balance);
+    if (!res.ok || !Number.isFinite(balance)) {
+      console.error("DataMart balance:", res.status, JSON.stringify(body));
+      return { ok: false, error: body?.message ?? `DataMart replied ${res.status}.` };
+    }
+    return { ok: true, balance, currency: body.data.currency ?? "GHS" };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
+}
+
+// DataMart's own offers for one of our networks: [{ sizeGb, cost }]
+export async function getPackages(network) {
+  if (!API_KEY) throw new Error("DATAMART_API_KEY is not set.");
+
+  const res = await fetch(`${BASE_URL}/data-packages?network=${NETWORK_MAP[network]}`, { headers: headers() });
+  const body = await res.json().catch(() => null);
+  console.log("DataMart packages:", network, res.status, JSON.stringify(body)?.slice(0, 600));
+
+  const data = body?.data;
+  const list = [data, data?.packages, data?.[NETWORK_MAP[network]]].find(Array.isArray);
+  if (!res.ok || !list) {
+    throw new Error(`${network}: unexpected DataMart reply (${res.status}) ${JSON.stringify(body)?.slice(0, 200)}`);
+  }
+
+  const offers = list
+    .filter((p) => p.inStock !== false)
+    .map((p) => ({ sizeGb: Number(p.capacity), cost: Number(p.price) }))
+    .filter((p) => p.sizeGb > 0 && p.cost > 0);
+
+  if (list.length && !offers.length) {
+    throw new Error(`${network}: couldn't read DataMart's packages ${JSON.stringify(list[0]).slice(0, 200)}`);
+  }
+  return offers;
 }

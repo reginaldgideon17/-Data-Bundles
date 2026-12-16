@@ -15,6 +15,7 @@ function StatCard({ label, value, sub, warning }) {
 function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [wallet, setWallet] = useState(null);
+  const [dataMart, setDataMart] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -28,6 +29,10 @@ function AdminDashboard() {
     adminFetch("/api/admin/wallet")
       .then((d) => setWallet(d.wallet))
       .catch(() => setWallet(null));
+
+    adminFetch("/api/admin/datamart-wallet")
+      .then((d) => setDataMart(d.wallet))
+      .catch((err) => setDataMart({ error: err.message }));
   }, []);
 
   if (error) return <p className="form-notice" role="alert">{error}</p>;
@@ -42,6 +47,14 @@ function AdminDashboard() {
             value={`GH₵${wallet.balance.toFixed(2)}`}
             sub={wallet.spend_cap ? `Cap: GH₵${wallet.spend_cap}` : null}
             warning={wallet.balance < 10}
+          />
+        )}
+        {dataMart && (
+          <StatCard
+            label="DataMart wallet"
+            value={dataMart.error ? "Unavailable" : `GH₵${dataMart.balance.toFixed(2)}`}
+            sub={dataMart.error}
+            warning={Boolean(dataMart.error) || dataMart.balance < 10}
           />
         )}
         <StatCard label="Today" value={`GH₵${stats.today.revenue.toFixed(2)}`} sub={`${stats.today.orders} orders`} />

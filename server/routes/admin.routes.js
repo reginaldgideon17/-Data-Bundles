@@ -4,9 +4,10 @@ import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../middleware/adminAuth.js";
 
-import { getAllBundlesAdmin, updateBundle } from "../models/bundles.model.js";
+import { getAllBundlesAdmin, updateBundle, saveDataMartOffers } from "../models/bundles.model.js";
 import { getWalletInfo } from "../services/datasika.js";
 import { listRecentOrders, getAdminStats, markOrderRefunded, retryOrder, getOrderByReference } from "../models/orders.model.js";
+import { getBalance as getDataMartBalance, getPackages } from "../services/datamart.js";
 import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
@@ -95,6 +96,27 @@ router.get("/wallet", async (req, res) => {
   } catch (error) {
     console.error("admin wallet failed:", error.message);
     res.status(500).json({ message: "Could not load wallet." });
+  }
+});
+
+router.get("/datamart-wallet", async (req, res) => {
+  const wallet = await getDataMartBalance();
+  if (!wallet.ok) return res.status(502).json({ message: wallet.error });
+  res.json({ wallet });
+});
+
+router.post("/datamart-import", async (req, res) => {
+  try {
+    const summary = [];
+    for (const network of ["MTN", "Telecel", "AirtelTigo"]) {
+      const offers = await getPackages(network);
+      const added = await saveDataMartOffers(network, offers);
+      summary.push(`${network}: ${offers.length} offers, ${added} new`);
+    }
+    res.json({ summary: summary.join(" · ") });
+  } catch (error) {
+    console.error("datamart import failed:", error.message);
+    res.status(502).json({ message: error.message });
   }
 });
 

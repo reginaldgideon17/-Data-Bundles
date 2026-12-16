@@ -3,6 +3,7 @@ import { refreshOrder } from "../services/fulfilment.js"
 import { normalizePhone } from "../utils/phone.js";
 import { newReference } from "../utils/reference.js";
 import { checkEligibility } from "../services/datasika.js";
+import { verifyNumber } from "../services/datamart.js";
 import { detectNetwork } from "../utils/network.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
@@ -38,7 +39,15 @@ export async function createOrder(req, res) {
     }
 
     // MTN numbers Data Sika can't serve yet must be stopped BEFORE payment
-    if (bundle.network === "MTN") {
+    if (bundle.network === "MTN" && !bundle.datasika_product_id) {
+      const verify = await verifyNumber(msisdn);
+      if (!verify.ok) {
+        return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
+      }
+      if (!verify.servable) {
+        return res.status(422).json({ message: "This MTN number can't receive data through us yet. Please try a different number." });
+      }
+    } else if (bundle.network === "MTN") {
       const check = await checkEligibility(msisdn);
       if (!check.ok) {
         return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
