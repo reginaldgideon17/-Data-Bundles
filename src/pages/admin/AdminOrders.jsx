@@ -1,5 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { adminFetch, adminPost } from "../../lib/adminApi.js";
+import "./admin-lists.css";
+
+const STATUSES = [
+  ["", "All"], ["delivering", "Delivering"], ["delivered", "Delivered"], ["failed", "Failed"],
+  ["paid", "Paid"], ["pending_payment", "Awaiting payment"], ["abandoned", "Abandoned"],
+];
+const TONE = { delivered: "al-good", delivering: "al-wait", paid: "al-wait", failed: "al-bad" };
 
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -69,88 +76,74 @@ function AdminOrders() {
   }
 
   return (
-    <>
-      <div className="admin-orders-filter admin-orders-filter-row">
-        <label>
-          Filter by status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All</option>
-            <option value="pending_payment">Pending payment</option>
-            <option value="paid">Paid</option>
-            <option value="delivering">Delivering</option>
-            <option value="delivered">Delivered</option>
-            <option value="failed">Failed</option>
-            <option value="abandoned">Abandoned</option>
-          </select>
-        </label>
-        <label>
-          Search by reference or phone
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="RD-8CR7JML4 or 0544..."
-          />
-        </label>
+    <div className="al">
+      <div className="al-bar">
+        {STATUSES.map(([value, label]) => (
+          <button key={value} className={`al-chip${status === value ? " is-on" : ""}`} aria-pressed={status === value}
+            onClick={() => setStatus(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="al-bar">
+        <input className="al-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search reference or phone number" aria-label="Search by reference or phone" />
+        <button className="al-btn al-ghost" onClick={load} disabled={loading}>Refresh</button>
       </div>
 
       {loading && <p>Loading…</p>}
       {error && <p className="form-notice" role="alert">{error}</p>}
 
       {!loading && !error && (
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Reference</th><th>Network</th><th>Bundle</th><th>Amount</th>
-                <th>Phone</th><th>Status</th><th>Provider</th><th>Refund</th><th>Error</th><th>Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => {
-                const isBusy = busyRef === o.reference;
-                return (
-                  <tr key={o.reference}>
-                    <td>{o.reference}</td>
-                    <td>{o.network}</td>
-                    <td>{o.bundle_label}</td>
-                    <td>GH₵{o.amount}</td>
-                    <td>{o.phone}</td>
-                    <td><span className={`status-pill status-${o.status}`}>{o.status}</span></td>
-                    <td>{o.provider === "datamart" ? "DataMart" : "Data Sika"}</td>
-                    <td>
-                      {o.status === "failed" && o.refund_status !== "refunded" ? (
-                        <div className="admin-order-actions">
-                          <button disabled={isBusy} onClick={() => handleRetry(o.reference)}>
-                            {isBusy ? "Working…" : "Retry delivery"}
-                          </button>
-                          {o.refund_status === "needed" && (
-                            <button disabled={isBusy} onClick={() => handleRefund(o.reference)}>
-                              {isBusy ? "Working…" : "Mark refunded"}
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        o.refund_status ?? "—"
+        <>
+          <div className="al-grid">
+            {orders.map((o) => {
+              const isBusy = busyRef === o.reference;
+              const needsRefund = o.refund_status === "needed";
+              // Only name a supplier once one has actually accepted the order.
+              const sentBy = o.provider === "datamart" && o.datamart_order_id
+                ? "DataMart"
+                : o.datasika_order_id ? "Data Sika" : "Not sent yet";
+              return (
+                <article key={o.reference} className={`al-card${needsRefund ? " is-alert" : ""}`}>
+                  <div className="al-row">
+                    <span className={`al-tag al-${o.network.toLowerCase()}`}>{o.network}</span>
+                    <span className={`al-tag ${TONE[o.status] ?? ""}`}>
+                      {STATUSES.find(([value]) => value === o.status)?.[1] ?? o.status}
+                    </span>
+                  </div>
+                  <div className="al-row">
+                    <span className="al-title">{o.bundle_label}</span>
+                    <span className="al-title">GH₵{o.amount.toFixed(2)}</span>
+                  </div>
+                  <dl className="al-facts">
+                    <div><dt>Phone</dt><dd>{o.phone}</dd></div>
+                    <div><dt>Supplier</dt><dd>{sentBy}</dd></div>
+                    <div><dt>Reference</dt><dd>{o.reference}</dd></div>
+                    <div><dt>Ordered</dt><dd>{new Date(o.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+                  </dl>
+                  {o.last_error && <div className="al-note">{o.last_error.replaceAll("_", " ")}</div>}
+                  {o.refund_status === "refunded" && <span className="al-muted">Refunded</span>}
+                  {o.status === "failed" && o.refund_status !== "refunded" && (
+                    <div className="al-bar">
+                      <button className="al-btn" disabled={isBusy} onClick={() => handleRetry(o.reference)}>
+                        {isBusy ? "Working…" : "Retry delivery"}
+                      </button>
+                      {needsRefund && (
+                        <button className="al-btn al-ghost" disabled={isBusy} onClick={() => handleRefund(o.reference)}>
+                          Mark refunded
+                        </button>
                       )}
-                    </td>
-                    <td>{o.last_error ?? "—"}</td>
-                    <td>{new Date(o.created_at).toLocaleString()}</td>
-                  </tr>
-                );
-              })}
-              {orders.length === 0 && (
-                <tr>
-                  <td colSpan={10} style={{ textAlign: "center", padding: "1.5rem" }}>
-                    No orders match.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          {orders.length === 0 && <p className="al-muted">No orders match.</p>}
+        </>
       )}
-    </>
+    </div>
   );
 }
 

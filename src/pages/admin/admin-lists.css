@@ -1,0 +1,31 @@
+/* Orders and Bundles pages. All classes start with al- so they don't clash with other styles. */
+.admin-app .al { display: grid; gap: 14px; font-size: 14px; }
+.al-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-app .al-search { flex: 1; min-width: 200px; height: 42px; padding: 0 14px; border: 1px solid #dfe6dc; border-radius: 10px; background: #fff; font-size: 14px; }
+.admin-app .al-chip { height: 36px; padding: 0 14px; border: 1px solid #dfe6dc; border-radius: 20px; background: #fff; color: #56655a; font-size: 13px; font-weight: 600; }
+.admin-app .al-chip.is-on { background: #1b6545; border-color: #1b6545; color: #fff; }
+.admin-app .al-btn { min-height: 38px; padding: 0 16px; border: 1px solid #1b6545; border-radius: 10px; background: #1b6545; color: #fff; font-size: 13px; font-weight: 700; }
+.admin-app .al-btn.al-ghost { background: #fff; color: #1b6545; }
+.admin-app .al-btn:disabled { opacity: .4; cursor: default; }
+.al-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); align-items: start; }
+.al-card { display: grid; gap: 12px; padding: 16px; border: 1px solid #e3e9e0; border-radius: 14px; background: #fff; }
+.al-card.is-off { background: #fafbf9; }
+.al-card.is-alert { border-color: #e8b4b4; }
+.al-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.al-title { font: 800 18px "Manrope", sans-serif; color: #1b2b21; }
+.al-muted { color: #6f7c72; font-size: 12px; overflow-wrap: anywhere; }
+.al-tag { display: inline-block; padding: 4px 10px; border-radius: 20px; background: #eef1ec; color: #56655a; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.al-mtn { background: #ffe989; color: #5a4700; }
+.al-telecel { background: #fde3e3; color: #a12b2b; }
+.al-airteltigo { background: #e3edfb; color: #25518f; }
+.al-good { background: #e2f3e5; color: #25693a; }
+.al-wait { background: #fff1cc; color: #83620f; }
+.al-bad { background: #fbe4e4; color: #a12b2b; }
+.al-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.al-facts dt { color: #8a958c; font-size: 11px; }
+.al-facts dd { margin: 2px 0 0; font-weight: 600; color: #26382c; overflow-wrap: anywhere; }
+.al-price { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.admin-app .al-price input { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #cfd9cc; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.al-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.admin-app .al-check input { width: 20px; height: 20px; accent-color: #1b6545; }
+.al-note { padding: 10px 12px; border-radius: 10px; background: #fbe4e4; color: #8f2626; font-size: 12px; }
