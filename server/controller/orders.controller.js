@@ -52,7 +52,14 @@ export async function createOrder(req, res) {
       if (!check.ok) {
         return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
       }
-      if (!check.canOrder) {
+      // Data Sika can't serve it: allow the order only if DataMart can, without selling at a loss.
+      // Delivery then falls back to DataMart on its own.
+      let dataMartCanServe = false;
+      if (!check.canOrder && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
+        const verify = await verifyNumber(msisdn);
+        dataMartCanServe = verify.ok && verify.servable;
+      }
+      if (!check.canOrder && !dataMartCanServe) {
         return res.status(422).json({
           message: "This MTN number can't receive data through us yet. This often affects new or recently re-registered SIMs. Please try a different number.",
         });

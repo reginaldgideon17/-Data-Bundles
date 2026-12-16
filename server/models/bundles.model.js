@@ -19,7 +19,7 @@ export async function getActiveBundles() {
 }
 export async function getBundleById(id) {
 const { rows } = await pool.query(
-  `SELECT id, network, size_label, size_gb, price, datasika_product_id
+  `SELECT id, network, size_label, size_gb, price, datasika_product_id, datamart_cost
    FROM bundles
    WHERE id = $1 AND ${SELLABLE}`,
   [id]
