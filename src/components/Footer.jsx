@@ -8,7 +8,7 @@ function Footer() {
         <div className="footer-about">
           <Brand />
           <p>Home for affordable data bundles in Ghana.</p>
-          <a className="footer-whatsapp" href="https://wa.me/+233263870837" target="_blank" rel="noreferrer">
+          <a className="footer-whatsapp" href="https://wa.me/233263870837" target="_blank" rel="noreferrer">
             Chat with our team <span aria-hidden="true">↗</span>
           </a>
         </div>

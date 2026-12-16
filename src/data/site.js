@@ -87,7 +87,7 @@ export const infoContent = {
     sections: [
       ["Report an order issue", "Message us on WhatsApp or Telegram, or email us, with your order reference (shown on your payment confirmation and order status page) and the phone number the bundle was sent to."],
       ["General feedback or suggestions", `We read every message that comes in. If something about the site, pricing or delivery could be better, tell us — email ${SUPPORT_EMAIL} or message us on WhatsApp.`],
-      ["How to reach us", "WhatsApp: wa.me/+233263870837 · Telegram: t.me/jaydatagh · Email: " + SUPPORT_EMAIL],
+      ["How to reach us", "WhatsApp: wa.me/233263870837 · Telegram: t.me/jaydatagh · Email: " + SUPPORT_EMAIL],
       ["Response time", "We aim to reply as quickly as we can, usually within a few hours."],
     ],
   },
