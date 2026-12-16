@@ -3,6 +3,7 @@ import Footer from "./components/Footer.jsx";
 import FloatingHelp from "./components/FloatingHelp.jsx";
 import HomePage from "./pages/home/HomePage.jsx";
 import LegalPage from "./pages/LegalPage.jsx";
+import InfoPage from "./pages/InfoPage.jsx";
 import MtnPage from "./pages/mtn/MtnPage.jsx";
 import TelecelPage from "./pages/telecel/TelecelPage.jsx";
 import AirtelTigoPage from "./pages/airtel-tigo/AirtelTigoPage.jsx";
@@ -26,6 +27,9 @@ function App() {
   else if (currentPath === paths.status) page = <StatusPage />;
   else if (currentPath === paths.terms) page = <LegalPage type="terms" />;
   else if (currentPath === paths.privacy) page = <LegalPage type="privacy" />;
+  else if (currentPath === paths.about) page = <InfoPage type="about" />;
+  else if (currentPath === paths.faq) page = <InfoPage type="faq" />;
+  else if (currentPath === paths.feedback) page = <InfoPage type="feedback" />;
   else page = <NotFound />;
 
   return (

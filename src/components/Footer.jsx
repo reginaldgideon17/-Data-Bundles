@@ -21,16 +21,19 @@ function Footer() {
         <div>
           <h3>Help</h3>
           <a href={paths.status}>Check order status</a>
+          <a href={paths.faq}>FAQ</a>
+          <a href={paths.feedback}>Feedback & support</a>
           <a href="https://t.me/jaydatagh" target="_blank" rel="noreferrer">Telegram <span aria-hidden="true">↗</span></a>
         </div>
         <div>
           <h3>Information</h3>
+          <a href={paths.about}>About us</a>
           <a href={paths.terms}>Terms of service</a>
           <a href={paths.privacy}>Privacy policy</a>
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© 2026 Rae's Data Gh</span>
+        <span>© 2026 Rae's Data Gh — operated by Rea's Tech</span>
         <span>Made for easy connections in Ghana.</span>
       </div>
     </footer>
