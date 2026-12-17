@@ -35,9 +35,11 @@ export async function verifyNumber(phone) {
     let { res, body } = await attempt();
 
     // DataMart's own docs: a 503 here means their probe is temporarily overloaded —
-    // just retry. One short retry is usually enough to clear it.
-    if (res.status === 503) {
-      await new Promise((r) => setTimeout(r, 1500));
+    // just retry. Checking costs nothing, so try a couple of times before giving up.
+    const delaysMs = [1500, 3000];
+    for (const delay of delaysMs) {
+      if (res.status !== 503) break;
+      await new Promise((r) => setTimeout(r, delay));
       ({ res, body } = await attempt());
     }
 

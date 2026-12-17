@@ -43,10 +43,13 @@ export async function checkEligibility(recipient) {
   try {
     let { res, body } = await attempt();
 
-    // One short retry if the call itself failed to respond usefully —
+    // Up to two short retries if the call itself failed to respond usefully —
     // this is for a flaky/slow API response, not a genuine "not eligible" result.
-    if (!res.ok || !body) {
-      await new Promise((r) => setTimeout(r, 1000));
+    // Checking costs nothing, so it's worth trying harder before giving up.
+    const delaysMs = [1000, 2000];
+    for (const delay of delaysMs) {
+      if (res.ok && body) break;
+      await new Promise((r) => setTimeout(r, delay));
       ({ res, body } = await attempt());
     }
 
