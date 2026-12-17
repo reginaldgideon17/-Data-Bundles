@@ -10,6 +10,7 @@ import { listRecentOrders, getAdminStats, markOrderRefunded, retryOrder, getOrde
 import { getBalance as getDataMartBalance, getPackages } from "../services/datamart.js";
 import { listOrdersForExport } from "../models/orders.model.js";
 import { getPasswordHash, savePasswordHash } from "../services/adminPassword.js";
+import { getSuppliers, saveSuppliers } from "../services/suppliers.js";
 import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
@@ -140,6 +141,32 @@ router.post("/password", loginLimiter, async (req, res) => {
   } catch (error) {
     console.error("admin password change failed:", error.message);
     res.status(500).json({ message: "Could not change the password. Did you run admin-settings.sql?" });
+  }
+});
+
+router.get("/suppliers", async (req, res) => {
+  try {
+    res.json({ suppliers: await getSuppliers() });
+  } catch (error) {
+    console.error("get suppliers failed:", error.message);
+    res.status(500).json({ message: "Could not load suppliers." });
+  }
+});
+
+router.patch("/suppliers", async (req, res) => {
+  try {
+    const { datasika, datamart } = req.body ?? {};
+    if (typeof datasika !== "boolean" || typeof datamart !== "boolean") {
+      return res.status(400).json({ message: "Invalid choice." });
+    }
+    if (!datasika && !datamart) {
+      return res.status(400).json({ message: "Keep at least one supplier on." });
+    }
+    await saveSuppliers({ datasika, datamart });
+    res.json({ suppliers: { datasika, datamart } });
+  } catch (error) {
+    console.error("save suppliers failed:", error.message);
+    res.status(500).json({ message: "Could not save." });
   }
 });
 

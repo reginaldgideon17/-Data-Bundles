@@ -1,5 +1,6 @@
 import { getWalletInfo, sendAdminSms } from "../services/datasika.js";
 import { getBalance as getDataMartBalance } from "../services/datamart.js";
+import { getSuppliers } from "../services/suppliers.js";
 
 // Change the level with LOW_WALLET_GHS in Render's Environment settings.
 const LIMIT = Number(process.env.LOW_WALLET_GHS) || 50;
@@ -18,8 +19,9 @@ async function check(name, getWallet) {
 
 export async function checkWallets() {
   if ((process.env.DELIVERY_MODE ?? "").trim() !== "live") return;
-  for (const [name, getWallet] of [["Data Sika", getWalletInfo], ["DataMart", getDataMartBalance]]) {
+  for (const [key, name, getWallet] of [["datasika", "Data Sika", getWalletInfo], ["datamart", "DataMart", getDataMartBalance]]) {
     try {
+      if (!(await getSuppliers())[key]) continue;
       await check(name, getWallet);
     } catch (error) {
       console.error("wallet check failed:", name, error.message);

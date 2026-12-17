@@ -4,7 +4,7 @@ import "./admin-lists.css";
 
 const NETWORKS = ["All", "MTN", "Telecel", "AirtelTigo"];
 
-function BundleCard({ bundle, onSaved }) {
+function BundleCard({ bundle, suppliers, onSaved }) {
   const [price, setPrice] = useState(bundle.price);
   const [active, setActive] = useState(bundle.active);
   const [saving, setSaving] = useState(false);
@@ -14,12 +14,15 @@ function BundleCard({ bundle, onSaved }) {
   const hasSika = Boolean(bundle.datasika_product_id);
   const hasMart = bundle.datamart_cost !== null;
   const source = hasSika && hasMart ? "Data Sika + backup" : hasSika ? "Data Sika" : hasMart ? "DataMart" : "No supplier";
-  const cost = hasSika ? bundle.cost : bundle.datamart_cost;
+  const viaSika = hasSika && suppliers.datasika;
+  const viaMart = hasMart && suppliers.datamart;
+  // The cost that applies is the supplier that will be used.
+  const cost = viaSika || (hasSika && !viaMart) ? bundle.cost : bundle.datamart_cost;
   const profit = cost !== null ? Number(price) - cost : null;
 
   // What customers see now, based on what is saved.
   const savedCost = cost ?? 0;
-  const live = bundle.active && (hasSika || hasMart) && bundle.price > savedCost;
+  const live = bundle.active && (viaSika || viaMart) && bundle.price > savedCost;
   const state = live ? ["On sale", "al-good"] : bundle.active ? ["Hidden", "al-bad"] : ["Off", ""];
 
   async function save() {
@@ -43,7 +46,7 @@ function BundleCard({ bundle, onSaved }) {
       </div>
       <div className="al-row">
         <span className="al-title">{bundle.size_label}</span>
-        <span className="al-muted">{source}</span>
+        <span className="al-muted">{source}{!viaSika && !viaMart && (hasSika || hasMart) && " (off)"}</span>
       </div>
       <label className="al-price">
         GH₵
@@ -69,6 +72,7 @@ function BundleCard({ bundle, onSaved }) {
 
 function AdminBundles() {
   const [bundles, setBundles] = useState([]);
+  const [suppliers, setSuppliers] = useState({ datasika: true, datamart: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [importing, setImporting] = useState(false);
@@ -95,6 +99,7 @@ function AdminBundles() {
   }
 
   useEffect(() => {
+    adminFetch("/api/admin/suppliers").then((data) => setSuppliers(data.suppliers)).catch(() => {});
     loadBundles()
       .catch((err) => {
         if (err.message === "UNAUTHORIZED") window.location.reload();
@@ -135,7 +140,7 @@ function AdminBundles() {
       </div>
       {notice && <div className="al-muted" role="status">{notice}</div>}
       <div className="al-grid">
-        {shown.map((b) => <BundleCard key={b.id} bundle={b} onSaved={handleSaved} />)}
+        {shown.map((b) => <BundleCard key={b.id} bundle={b} suppliers={suppliers} onSaved={handleSaved} />)}
       </div>
       {shown.length === 0 && <p className="al-muted">No bundles match.</p>}
     </div>

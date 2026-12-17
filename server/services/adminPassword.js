@@ -1,7 +1,7 @@
 import pool from "../config/db.js";
 
 // A password changed in Admin is stored in the database. Until then, the one in Render's settings is used.
-// Forgot it? Delete the row in Supabase (delete from admin_settings;) and the Render password works again.
+// Forgot it? Delete the row in Supabase (delete from admin_settings where key = 'password_hash';) and the Render password works again.
 export async function getPasswordHash() {
   try {
     const { rows } = await pool.query("SELECT value FROM admin_settings WHERE key = 'password_hash'");

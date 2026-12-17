@@ -1,17 +1,24 @@
 import pool from '../config/db.js'
+import { getSuppliers } from '../services/suppliers.js'
 
 const COLUMNS = `id, network, size_label, price, note`
 
-// Sellable = some provider offers it, and the price is above what that provider charges.
-const SELLABLE = `active = true
-  AND (datasika_product_id IS NOT NULL OR datamart_cost IS NOT NULL)
-  AND price > COALESCE(CASE WHEN datasika_product_id IS NOT NULL THEN cost ELSE datamart_cost END, 0)`
+// Sellable = a switched-on supplier offers it, and the price is above what that supplier charges.
+// Data Sika is used first; DataMart when Data Sika is off or doesn't sell the bundle.
+async function sellable() {
+  const on = await getSuppliers();
+  const sika = on.datasika ? "datasika_product_id IS NOT NULL" : "false";
+  const mart = on.datamart ? "datamart_cost IS NOT NULL AND size_gb IS NOT NULL" : "false";
+  return `active = true
+    AND ((${sika}) OR (${mart}))
+    AND price > COALESCE(CASE WHEN ${sika} THEN cost ELSE datamart_cost END, 0)`;
+}
 
 export async function getActiveBundles() {
   const { rows } = await pool.query(`
     SELECT ${COLUMNS}
     FROM bundles
-    WHERE ${SELLABLE}
+    WHERE ${await sellable()}
     ORDER BY network, sort_order, price
   `)
 
@@ -21,7 +28,7 @@ export async function getBundleById(id) {
 const { rows } = await pool.query(
   `SELECT id, network, size_label, size_gb, price, datasika_product_id, datamart_cost
    FROM bundles
-   WHERE id = $1 AND ${SELLABLE}`,
+   WHERE id = $1 AND ${await sellable()}`,
   [id]
 );
   if (!rows[0]) return null;

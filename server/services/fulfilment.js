@@ -5,6 +5,7 @@ import {
   getOrderStatus as datamartGetOrderStatus,
   verifyNumber as datamartVerifyNumber,
 } from "./datamart.js";
+import { getSuppliers } from "./suppliers.js";
 import {
   getOrderByReference, markPaid, markDelivering, markDelivered, markFailed, recordError,
 } from "../models/orders.model.js";
@@ -53,6 +54,10 @@ async function confirmPayment(order) {
 
 // Tried only after Data Sika has given up on this order. Returns { ok, orderId } or { ok: false, error }.
 async function attemptDataMartFallback(order) {
+  if (!(await getSuppliers()).datamart) {
+    return { ok: false, error: "switched_off" };
+  }
+
   if (!order.bundle_size_gb) {
     return { ok: false, error: "no_datamart_mapping" };
   }
@@ -78,8 +83,8 @@ async function attemptDataMartFallback(order) {
 async function deliver(order) {
   if (order.next_attempt_at && new Date(order.next_attempt_at) > new Date()) return;
 
-  // Bundles only DataMart sells have no Data Sika product id, so go straight to DataMart.
-  if (!order.datasika_product_id) {
+  // Go straight to DataMart if Data Sika is switched off, or doesn't sell this bundle.
+  if (!order.datasika_product_id || !(await getSuppliers()).datasika) {
     const direct = await attemptDataMartFallback(order);
     if (direct.ok) {
       return markDelivering(order.id, { provider: "datamart", orderId: direct.orderId });

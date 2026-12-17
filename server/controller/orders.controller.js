@@ -4,6 +4,7 @@ import { normalizePhone } from "../utils/phone.js";
 import { newReference } from "../utils/reference.js";
 import { checkEligibility } from "../services/datasika.js";
 import { verifyNumber } from "../services/datamart.js";
+import { getSuppliers } from "../services/suppliers.js";
 import { detectNetwork } from "../utils/network.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
@@ -38,8 +39,11 @@ export async function createOrder(req, res) {
       });
     }
 
+    const suppliers = await getSuppliers();
+    const viaSika = suppliers.datasika && bundle.datasika_product_id;
+
     // MTN numbers Data Sika can't serve yet must be stopped BEFORE payment
-    if (bundle.network === "MTN" && !bundle.datasika_product_id) {
+    if (bundle.network === "MTN" && !viaSika) {
       const verify = await verifyNumber(msisdn);
       if (!verify.ok) {
         return res.status(503).json({
@@ -60,7 +64,7 @@ export async function createOrder(req, res) {
       // Delivery then falls back to DataMart on its own.
       let dataMartCanServe = false;
       let dataMartBusy = false;
-      if (!check.canOrder && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
+      if (!check.canOrder && suppliers.datamart && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
         const verify = await verifyNumber(msisdn);
         if (verify.ok) {
           dataMartCanServe = verify.servable;
