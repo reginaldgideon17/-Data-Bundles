@@ -4,7 +4,7 @@ export async function initializeTransaction({ email, amount, reference, callback
   const res = await fetch(`${BASE_URL}/transaction/initialize`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+      Authorization: `Bearer ${(process.env.PAYSTACK_SECRET_KEY ?? "").trim()}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -27,7 +27,7 @@ export async function initializeTransaction({ email, amount, reference, callback
 //
 export async function verifyTransaction(reference) {
   const res = await fetch(`${BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+    headers: { Authorization: `Bearer ${(process.env.PAYSTACK_SECRET_KEY ?? "").trim()}` },
   });
   const body = await res.json().catch(() => null);
 
