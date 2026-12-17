@@ -4,6 +4,7 @@ import AdminDashboard from "./AdminDashboard.jsx";
 import AdminOrders from "./AdminOrders.jsx";
 import AdminBundles from "./AdminBundles.jsx";
 import AdminSettings from "./AdminSettings.jsx";
+import AdminRefused from "./AdminRefused.jsx";
 import "./admin.css";
 
 function AdminLogin({ onLoggedIn }) {
@@ -113,6 +114,12 @@ function AdminShell() {
             >
               <span aria-hidden="true">⚙</span> Settings
             </button>
+            <button
+              className={tab === "refused" ? "admin-nav-item admin-nav-active" : "admin-nav-item"}
+              onClick={() => setTab("refused")}
+            >
+              <span aria-hidden="true">✕</span> Refused
+            </button>
           </nav>
           <div className="admin-sidebar-bottom">
             <span className="admin-user-avatar">A</span>
@@ -124,12 +131,12 @@ function AdminShell() {
           <div className="admin-page-heading">
             <div>
               <p className="admin-breadcrumb">STORE <span>/</span> {tab.toUpperCase()}</p>
-              <h1>{tab === "dashboard" ? "Overview" : tab === "orders" ? "Orders" : tab === "settings" ? "Settings" : "Bundles"}</h1>
-              <p>{tab === "dashboard" ? "Here’s what’s happening with your store." : tab === "orders" ? "Review and keep track of customer orders." : tab === "settings" ? "Keep your admin account secure." : "Manage your available data bundles and pricing."}</p>
+              <h1>{tab === "dashboard" ? "Overview" : tab === "orders" ? "Orders" : tab === "settings" ? "Settings" : tab === "refused" ? "Refused numbers" : "Bundles"}</h1>
+              <p>{tab === "dashboard" ? "Here’s what’s happening with your store." : tab === "orders" ? "Review and keep track of customer orders." : tab === "settings" ? "Keep your admin account secure." : tab === "refused" ? "Numbers a supplier would not serve." : "Manage your available data bundles and pricing."}</p>
             </div>
             <span className="admin-live-status"><i /> Store dashboard</span>
           </div>
-          {tab === "dashboard" ? <AdminDashboard /> : tab === "orders" ? <AdminOrders /> : tab === "settings" ? <AdminSettings /> : <AdminBundles />}
+          {tab === "dashboard" ? <AdminDashboard /> : tab === "orders" ? <AdminOrders /> : tab === "settings" ? <AdminSettings /> : tab === "refused" ? <AdminRefused /> : <AdminBundles />}
           <footer className="admin-footer">Rae's Data Gh <span>·</span> Admin workspace</footer>
         </main>
       </div>

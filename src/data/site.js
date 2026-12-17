@@ -112,7 +112,7 @@ export const legalContent = {
     sections: [
       ["Information we collect", "We collect information needed to provide and improve our service. This may include personal information such as your name, phone number and email address when you buy a bundle or contact support, plus usage information about how you access the website."],
       ["How we use your information", `To provide and maintain ${BRAND_NAME} services, process payments and deliver purchased data bundles, send service updates and support messages, and improve the website and customer experience.`],
-      ["When information may be shared", "We may share information with service providers that help us operate, when required by law, or when needed to protect our rights and customers. We do not sell or rent personal information for third-party marketing."],
+      ["When information may be shared", "We may share information with service providers that help us operate, when required by law, or when needed to protect our rights and customers. We do not sell or rent personal information for third-party marketing. If a number cannot receive data yet, we may share it with our data supplier so it can be activated."],
       ["Data retention and your rights", "We retain information only for as long as needed for the purposes described here or to meet legal, accounting and business obligations. You may ask to access, update or delete your personal information, or object to certain processing."],
       ["Security", "We use appropriate technical and operational measures to protect the information entrusted to us. No internet service can promise absolute security, but we continually work to keep our systems and processes safe."],
     ],

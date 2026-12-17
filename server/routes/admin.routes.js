@@ -11,6 +11,7 @@ import { getBalance as getDataMartBalance, getPackages } from "../services/datam
 import { listOrdersForExport } from "../models/orders.model.js";
 import { getPasswordHash, savePasswordHash } from "../services/adminPassword.js";
 import { getSuppliers, saveSuppliers } from "../services/suppliers.js";
+import { listRefusedNumbers, removeRefusedNumber } from "../models/refused.model.js";
 import { refreshOrder } from "../services/fulfilment.js";
 const router = Router();
 
@@ -167,6 +168,26 @@ router.patch("/suppliers", async (req, res) => {
   } catch (error) {
     console.error("save suppliers failed:", error.message);
     res.status(500).json({ message: "Could not save." });
+  }
+});
+
+router.get("/refused", async (req, res) => {
+  try {
+    res.json({ numbers: await listRefusedNumbers() });
+  } catch (error) {
+    console.error("list refused failed:", error.message);
+    res.status(500).json({ message: "Could not load the list. Did you run refused-numbers.sql?" });
+  }
+});
+
+router.post("/refused/remove", async (req, res) => {
+  try {
+    const { phone, supplier } = req.body ?? {};
+    await removeRefusedNumber(String(phone ?? ""), String(supplier ?? ""));
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("remove refused failed:", error.message);
+    res.status(500).json({ message: "Could not remove it." });
   }
 });
 

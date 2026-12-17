@@ -5,6 +5,7 @@ import {
   getOrderStatus as datamartGetOrderStatus,
   verifyNumber as datamartVerifyNumber,
 } from "./datamart.js";
+import { saveRefusedNumber } from "../models/refused.model.js";
 import { getSuppliers } from "./suppliers.js";
 import {
   getOrderByReference, markPaid, markDelivering, markDelivered, markFailed, recordError,
@@ -105,6 +106,10 @@ async function deliver(order) {
 
   if (RETRY_BRIEFLY_ERRORS.has(result.error) && !waitedTooLong(order)) {
     return recordError(order.id, `${result.status} ${result.error}`, RETRY_DELAY_MINUTES);
+  }
+
+  if (result.error === "number_not_eligible" || result.error === "number_not_verified") {
+    await saveRefusedNumber(order.phone, "Data Sika", order.bundle_label);
   }
 
   // Data Sika is done with this order (an immediate-fail reason, or a retryable one

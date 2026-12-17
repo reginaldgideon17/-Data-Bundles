@@ -34,3 +34,4 @@
 .al-form { max-width: 420px; }
 .al-form label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
 .admin-app .al-form input { height: 42px; padding: 0 12px; border: 1px solid #cfd9cc; border-radius: 10px; font-size: 16px; }
+@media (max-width: 680px) { .admin-app .admin-nav { overflow-x: auto; display: flex; } .admin-app .admin-nav-item { flex: 0 0 auto; padding: 0 12px; } }

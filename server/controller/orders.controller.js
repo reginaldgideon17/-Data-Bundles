@@ -5,6 +5,7 @@ import { newReference } from "../utils/reference.js";
 import { checkEligibility } from "../services/datasika.js";
 import { verifyNumber } from "../services/datamart.js";
 import { getSuppliers } from "../services/suppliers.js";
+import { saveRefusedNumber } from "../models/refused.model.js";
 import { detectNetwork } from "../utils/network.js";
 import { getOrderByReference, insertOrder, markPaid } from "../models/orders.model.js";
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
@@ -70,6 +71,7 @@ export async function createOrder(req, res) {
         });
       }
       if (!verify.servable) {
+        await saveRefusedNumber(msisdn, "DataMart", bundle.size_label);
         if (verify.recommendation !== "activate_first") {
           return res.status(422).json({ message: verify.message || "This MTN number can't receive data through us yet. Please try a different number." });
         }
@@ -78,12 +80,15 @@ export async function createOrder(req, res) {
     } else if (bundle.network === "MTN") {
       const check = await checkEligibility(msisdn);
       const sikaCanServe = check.ok && check.canOrder;
+      // Only a real "no" is saved, not a failed or busy check.
+      if (check.ok && !check.canOrder) await saveRefusedNumber(msisdn, "Data Sika", bundle.size_label);
       // Data Sika can't serve it, or its check failed: allow the order only if DataMart can, without selling at a loss.
       // Delivery then falls back to DataMart on its own.
       let dataMartCanServe = false;
       let dataMartBusy = false;
       if (!sikaCanServe && suppliers.datamart && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
         const verify = await verifyNumber(msisdn);
+        if (verify.ok && !verify.servable) await saveRefusedNumber(msisdn, "DataMart", bundle.size_label);
         if (verify.ok && !verify.servable && verify.recommendation === "activate_first") {
           if (handleNewNumber(res, bundle, accept_delay)) return;
           dataMartCanServe = true;
