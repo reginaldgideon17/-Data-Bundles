@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -7,11 +7,25 @@ function CheckoutModal({ network, plan, onClose }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const closed = useRef(false);
+
+  // Don't send someone to payment after they've closed the window.
+  useEffect(() => {
+    closed.current = false;
+    return () => { closed.current = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!loading) return setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(timer);
+  }, [loading]);
   const networkSymbol = network.name === "AirtelTigo" ? "AT" : network.name === "Telecel" ? "T" : "M";
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (loading) return;
+  async function handleSubmit(e, acceptDelay = false) {
+    e?.preventDefault();
+    if (loading && !acceptDelay) return;
     setError("");
     setLoading(true);
 
@@ -19,10 +33,18 @@ function CheckoutModal({ network, plan, onClose }) {
       const res = await fetch(`${API}/api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bundle_id: plan.id, phone, name }),
+        body: JSON.stringify({ bundle_id: plan.id, phone, name, accept_delay: acceptDelay }),
       });
 
       const data = await res.json();
+      if (closed.current) return;
+
+      // A new number: the customer must agree to the wait before paying.
+      if (res.status === 409 && data.confirm) {
+        if (window.confirm(data.confirm)) return handleSubmit(null, true);
+        setLoading(false);
+        return;
+      }
 
       if (!res.ok) {
         setError(data.message || "Something went wrong");
@@ -105,12 +127,21 @@ function CheckoutModal({ network, plan, onClose }) {
               />
             </label>
           </form>
+          {loading && (
+            <div className="checkout-checking" role="status">
+              <span className="checkout-spinner" aria-hidden="true" />
+              <div>
+                <strong>{slow ? "Still verifying your number…" : "Verifying your number…"}</strong>
+                <small>{slow ? "This can take up to a minute. Please keep this window open." : "Checking that we can deliver to it. You haven't been charged."}</small>
+              </div>
+            </div>
+          )}
           {error && <p className="form-notice checkout-error" role="alert">{error}</p>}
         </div>
 
         <footer className="checkout-footer">
           <button className="button button-yellow full-width" type="submit" form="checkout-form" disabled={loading}>
-            {loading ? "Please wait…" : <>Continue to payment · GH₵{plan.price} <span aria-hidden="true">→</span></>}
+            {loading ? "Verifying number…" : <>Continue to payment · GH₵{plan.price} <span aria-hidden="true">→</span></>}
           </button>
           <p className="fine-print">Please confirm the recipient number before continuing.</p>
         </footer>

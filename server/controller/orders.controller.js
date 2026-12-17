@@ -10,11 +10,28 @@ import { getOrderByReference, insertOrder, markPaid } from "../models/orders.mod
 import { initializeTransaction, verifyTransaction } from "../services/paystack.js";
 
 
+// DataMart's rule for a number that's new to them: 1GB first, then up to 72 hours to activate.
+const ACTIVATE_MESSAGE = "This number is new to our delivery system. Your 1 GB can take up to 72 hours to arrive while the number is activated. Continue to payment?";
+const BUY_1GB_MESSAGE = "This number is new to our delivery system. Buy a 1 GB bundle first. Once it arrives (up to 72 hours), you can buy any size.";
+
+// Replies and returns true if the order must not go ahead yet.
+function handleNewNumber(res, bundle, accepted) {
+  if (Number(bundle.size_gb) !== 1) {
+    res.status(422).json({ message: BUY_1GB_MESSAGE });
+    return true;
+  }
+  if (accepted !== true) {
+    res.status(409).json({ confirm: ACTIVATE_MESSAGE });
+    return true;
+  }
+  return false;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function createOrder(req, res) {
   try {
-    const { bundle_id, phone, name } = req.body ?? {};
+    const { bundle_id, phone, name, accept_delay } = req.body ?? {};
 
     const msisdn = normalizePhone(phone);
     if (!msisdn) {
@@ -53,26 +70,33 @@ export async function createOrder(req, res) {
         });
       }
       if (!verify.servable) {
-        return res.status(422).json({ message: verify.message || "This MTN number can't receive data through us yet. Please try a different number." });
+        if (verify.recommendation !== "activate_first") {
+          return res.status(422).json({ message: verify.message || "This MTN number can't receive data through us yet. Please try a different number." });
+        }
+        if (handleNewNumber(res, bundle, accept_delay)) return;
       }
     } else if (bundle.network === "MTN") {
       const check = await checkEligibility(msisdn);
-      if (!check.ok) {
-        return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
-      }
-      // Data Sika can't serve it: allow the order only if DataMart can, without selling at a loss.
+      const sikaCanServe = check.ok && check.canOrder;
+      // Data Sika can't serve it, or its check failed: allow the order only if DataMart can, without selling at a loss.
       // Delivery then falls back to DataMart on its own.
       let dataMartCanServe = false;
       let dataMartBusy = false;
-      if (!check.canOrder && suppliers.datamart && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
+      if (!sikaCanServe && suppliers.datamart && bundle.size_gb && bundle.datamart_cost && Number(bundle.datamart_cost) < bundle.price) {
         const verify = await verifyNumber(msisdn);
-        if (verify.ok) {
+        if (verify.ok && !verify.servable && verify.recommendation === "activate_first") {
+          if (handleNewNumber(res, bundle, accept_delay)) return;
+          dataMartCanServe = true;
+        } else if (verify.ok) {
           dataMartCanServe = verify.servable;
         } else if (verify.busy) {
           dataMartBusy = true;
         }
       }
-      if (!check.canOrder && !dataMartCanServe) {
+      if (!sikaCanServe && !dataMartCanServe) {
+        if (!check.ok && !dataMartBusy) {
+          return res.status(503).json({ message: "We couldn't check that number right now. Please try again in a minute." });
+        }
         if (dataMartBusy) {
           // We genuinely don't know yet — don't tell the customer the number is bad when it might not be.
           return res.status(503).json({

@@ -64,7 +64,9 @@ async function attemptDataMartFallback(order) {
 
   if (order.network === "MTN") {
     const verify = await datamartVerifyNumber(order.phone);
-    if (verify.ok && verify.servable === false) {
+    // A new number may still receive 1GB: that first purchase is what activates it.
+    const activating = verify.recommendation === "activate_first" && Number(order.bundle_size_gb) === 1;
+    if (verify.ok && verify.servable === false && !activating) {
       return {
         ok: false,
         error: verify.recommendation === "activate_first" ? "datamart_activate_first" : "datamart_not_servable",
